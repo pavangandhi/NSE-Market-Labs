@@ -7,13 +7,21 @@ import sys
 import time
 
 from . import bars as B
+from .market_env import apply
 
 
 def main():
     t0 = time.time()
+    args = list(sys.argv)
+    market = "in"
+    if "--market" in args:
+        market = args[args.index("--market") + 1]
+        args.remove("--market")
+        args.remove(market)
+    apply(market)
     intraday = "--intraday" in sys.argv
     syms = list(B.INDICES) + B.universe()
-    print(f"1/3  downloading daily history for {len(syms)} stocks and indices (polite, one at a time)...", flush=True)
+    print(f"Market: {market.upper()} — 1/3  downloading daily history for {len(syms)} symbols...", flush=True)
     B.fetch_all(syms, tfs=("1d",) + (("5m", "60m") if intraday else ()), fresh_hours=12, log=lambda m: print("     " + m, flush=True))
     print("2/3  running the swing backtest...", flush=True)
     from . import swing

@@ -61,11 +61,25 @@ GOT, LOCK = {}, threading.Lock()
 
 def fno_list():
     q = urllib.parse.quote("SECURITIES IN F&O")
-    rows = M.get_json(f"https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi?functionName=getIndicesData&symbol={q}")["data"]["data"]
-    return {r["symbol"]: {"name": (r.get("companyName") or r["symbol"]).title(), "open": r.get("open"), "high": r.get("dayHigh"),
-                          "low": r.get("dayLow"), "prev": r.get("previousClose"), "ltp": r.get("lastPrice"),
-                          "value_cr": round((r.get("totalTradedValue") or 0) / 1e7, 1), "ffmc": r.get("ffmc") or 0}
-            for r in rows if r.get("series") == "EQ"}
+    url = f"https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi?functionName=getIndicesData&symbol={q}"
+    try:
+        rows = M.get_json_cached(url, "fno_watch")["data"]["data"]
+        meta = {r["symbol"]: {"name": (r.get("companyName") or r["symbol"]).title(), "open": r.get("open"), "high": r.get("dayHigh"),
+                              "low": r.get("dayLow"), "prev": r.get("previousClose"), "ltp": r.get("lastPrice"),
+                              "value_cr": round((r.get("totalTradedValue") or 0) / 1e7, 1), "ffmc": r.get("ffmc") or 0}
+                for r in rows if r.get("series") == "EQ"}
+        (M.DATA / "fno_meta.json").write_text(json.dumps({"fetched": time.time(), "meta": meta}))
+        return meta
+    except Exception:
+        p = M.DATA / "fno_meta.json"
+        if p.exists():
+            return json.loads(p.read_text()).get("meta") or {}
+        try:
+            cls = json.loads((M.DATA / "classification.json").read_text())
+        except Exception:
+            cls = {}
+        return {s: {"name": (c.get("name") or s), "prev": None, "ltp": None, "ffmc": c.get("ffmc") or 0}
+                for s, c in cls.items()}
 
 
 def industries():

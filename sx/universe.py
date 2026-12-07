@@ -54,8 +54,17 @@ U = {"list": {}, "cls": {}, "hist": {}, "progress": ""}
 
 
 def nifty500():
-    b = M.get("https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv").decode()
-    return {r["Symbol"]: {"name": r["Company Name"], "industry": r["Industry"]} for r in csv.DictReader(io.StringIO(b))}
+    try:
+        b = M.get("https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv").decode()
+        return {r["Symbol"]: {"name": r["Company Name"], "industry": r["Industry"]} for r in csv.DictReader(io.StringIO(b))}
+    except Exception:
+        if CLS.exists():
+            cls = json.loads(CLS.read_text())
+            return {s: {"name": c.get("name") or s, "industry": c.get("industry") or ""} for s, c in cls.items()}
+        bars = M.DATA / "bars" / "1d"
+        if bars.is_dir():
+            return {p.stem: {"name": p.stem, "industry": ""} for p in bars.glob("*.pkl")}
+        return {}
 
 
 def quote(sym):

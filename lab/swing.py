@@ -74,8 +74,16 @@ def features(d, nifty):
     return f
 
 
+def _bench_sym():
+    if "NIFTY" in B.INDICES:
+        return "NIFTY"
+    if "SPX" in B.INDICES:
+        return "SPX"
+    return next(iter(B.INDICES))
+
+
 def nifty_table():
-    d = B.load("NIFTY", "1d")
+    d = B.load(_bench_sym(), "1d")
     c = d.close
     t = pd.DataFrame({"c": c.values, "sma200": c.rolling(200).mean().values, "roc63": c.pct_change(63).values * 100},
                      index=[x.date() for x in d.index])

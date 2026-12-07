@@ -28,7 +28,10 @@ LOCK = threading.Lock()
 
 
 def all_indices():
-    d = M.get_json("https://www.nseindia.com/api/allIndices")
+    try:
+        d = M.get_json_cached("https://www.nseindia.com/api/allIndices", "all_indices")
+    except Exception:
+        return {}
     out = {}
     for r in d["data"]:
         f = lambda k: U._f(r.get(k))
@@ -42,12 +45,34 @@ def all_indices():
 
 def watch(index):
     q = urllib.parse.quote(index)
-    d = M.get_json(f"https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi?functionName=getIndicesData&symbol={q}")["data"]["data"]
+    url = f"https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi?functionName=getIndicesData&symbol={q}"
+    try:
+        d = M.get_json_cached(url, f"watch_{index.replace(' ', '_')}")["data"]["data"]
+    except Exception:
+        return None
     return {r["symbol"]: {"sym": r["symbol"], "ltp": r.get("lastPrice"), "pct": r.get("pChange"), "prev": r.get("previousClose"),
                           "open": r.get("open"), "high": r.get("dayHigh"), "low": r.get("dayLow"), "volume": r.get("totalTradedVolume") or 0,
                           "value_cr": round((r.get("totalTradedValue") or 0) / 1e7, 2), "ffmc": r.get("ffmc") or 0,
                           "high52": r.get("yearHigh"), "low52": r.get("yearLow"), "name": (r.get("companyName") or r["symbol"]).title()}
             for r in d if r.get("series") == "EQ"}
+
+
+def yahoo_watch(symbols):
+    """When NSE is unreachable, fill prices from Yahoo spark (batch)."""
+    if not symbols:
+        return {}
+    got = spark([s + ".NS" for s in symbols])
+    st = {}
+    for sym in symbols:
+        g = got.get(sym + ".NS")
+        if not g or not g.get("ltp"):
+            continue
+        prev = g.get("prev")
+        c = U.U["cls"].get(sym) or {}
+        st[sym] = {"sym": sym, "ltp": g["ltp"], "pct": round((g["ltp"] / prev - 1) * 100, 2) if prev else None,
+                  "prev": prev, "open": g["ltp"], "high": g["ltp"], "low": g["ltp"], "volume": 0, "value_cr": 0,
+                  "ffmc": c.get("ffmc") or c.get("mcap") or 0, "name": (c.get("name") or sym), "live": True}
+    return st
 
 
 def spark(symbols):
@@ -117,7 +142,7 @@ def record():
 
 
 def run(log=print):
-    last = {"idx": 0, "watch": 0, "members": 0, "fast": 0, "day": None}
+    last = {"idx": 0, "watch": 0, "members": 0, "fast": 0, "day": None, "err": 0}
     while True:
         try:
             today = M.now_ist().date()
@@ -130,7 +155,13 @@ def run(log=print):
                 S["indices"] = all_indices() or S["indices"]
                 last["idx"] = time.time()
             if time.time() - last["watch"] >= (15 if live else 300):
-                S["stocks"] = watch("NIFTY 500") or S["stocks"]
+                w = watch("NIFTY 500")
+                if w:
+                    S["stocks"] = w
+                elif U.U["list"]:
+                    ys = yahoo_watch(list(U.U["list"])[:500])
+                    if ys:
+                        S["stocks"].update(ys)
                 last["watch"] = time.time()
             if time.time() - last["members"] >= 3600:
                 mem = {}
@@ -153,5 +184,7 @@ def run(log=print):
             record()
             S["time"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         except Exception as e:
-            log(f"live: {e}")
+            if time.time() - last["err"] > 90:
+                log(f"live: {e}")
+                last["err"] = time.time()
         time.sleep(5 if M.is_open() else 30)

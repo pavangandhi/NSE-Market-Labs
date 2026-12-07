@@ -13,25 +13,32 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sm import market as M          # noqa: E402
 
+_clock = M
+_INDICES_IN = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "SENSEX": "^BSESN", "FINNIFTY": "NIFTY_FIN_SERVICE.NS",
+               "MIDCPNIFTY": "NIFTY_MID_SELECT.NS", "NIFTYIT": "^CNXIT", "NIFTYAUTO": "^CNXAUTO", "NIFTYPHARMA": "^CNXPHARMA",
+               "NIFTYMETAL": "^CNXMETAL", "NIFTYFMCG": "^CNXFMCG", "NIFTYREALTY": "^CNXREALTY", "NIFTYENERGY": "^CNXENERGY",
+               "NIFTYPSUBANK": "^CNXPSUBANK", "NIFTYINFRA": "^CNXINFRA", "NIFTYMIDCAP": "NIFTY_MIDCAP_100.NS", "INDIAVIX": "^INDIAVIX"}
 ROOT = M.DATA / "bars"
-INDICES = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "SENSEX": "^BSESN", "FINNIFTY": "NIFTY_FIN_SERVICE.NS",
-           "MIDCPNIFTY": "NIFTY_MID_SELECT.NS", "NIFTYIT": "^CNXIT", "NIFTYAUTO": "^CNXAUTO", "NIFTYPHARMA": "^CNXPHARMA",
-           "NIFTYMETAL": "^CNXMETAL", "NIFTYFMCG": "^CNXFMCG", "NIFTYREALTY": "^CNXREALTY", "NIFTYENERGY": "^CNXENERGY",
-           "NIFTYPSUBANK": "^CNXPSUBANK", "NIFTYINFRA": "^CNXINFRA", "NIFTYMIDCAP": "NIFTY_MIDCAP_100.NS", "INDIAVIX": "^INDIAVIX"}
+INDICES = dict(_INDICES_IN)
+_SUFFIX = ".NS"
+_SESSION = (555, 930)
 RANGE = {"5m": "60d", "60m": "730d", "1d": "5y"}
 
 
 def yahoo(sym):
-    return INDICES.get(sym, sym + ".NS")
+    return INDICES.get(sym, sym.replace(".", "-") + _SUFFIX)
 
 
 def universe():
-    """Nifty 500 plus every F&O stock (NSE's own lists)."""
-    b = M.get("https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv").decode()
+    """Stock list for the active market (see lab.market_env.apply)."""
+    if _SUFFIX != ".NS":
+        from us.universe import sp500
+        return sorted(sp500().keys())
+    b = _clock.get("https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv").decode()
     syms = {r["Symbol"] for r in csv.DictReader(io.StringIO(b))}
     try:
         q = urllib.parse.quote("SECURITIES IN F&O")
-        rows = M.get_json(f"https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi?functionName=getIndicesData&symbol={q}")["data"]["data"]
+        rows = _clock.get_json(f"https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi?functionName=getIndicesData&symbol={q}")["data"]["data"]
         syms |= {r["symbol"] for r in rows if r.get("series") == "EQ"}
     except Exception:
         pass
@@ -40,14 +47,15 @@ def universe():
 
 def download(sym, tf):
     y = urllib.parse.quote(yahoo(sym))
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{y}?interval={tf}&range={RANGE[tf]}", 30)["chart"]["result"][0]
+    d = _clock.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{y}?interval={tf}&range={RANGE[tf]}", 30)["chart"]["result"][0]
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
-                      index=pd.to_datetime(d["timestamp"], unit="s", utc=True).tz_convert(M.IST)).dropna(subset=["open", "high", "low", "close"])
+                      index=pd.to_datetime(d["timestamp"], unit="s", utc=True).tz_convert(_clock.IST)).dropna(subset=["open", "high", "low", "close"])
     df["volume"] = df["volume"].fillna(0)
     if tf != "1d":       # regular session only
         t = df.index.hour * 60 + df.index.minute
-        df = df[(t >= 555) & (t < 930)]
+        lo, hi = _SESSION
+        df = df[(t >= lo) & (t < hi)]
     return df[~df.index.duplicated(keep="last")]
 
 

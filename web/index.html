@@ -11,13 +11,29 @@
 html,body{margin:0;background:#edf0f3}
 .section{display:block}
 .divider{height:1px;background:#d9dee6;margin:8px 22px 6px}
-#disc{position:sticky;top:0;z-index:50;background:#fff7e0;border-bottom:1px solid #f1d58a;color:#6b4e00;font:12px Inter,system-ui,sans-serif;padding:7px 22px;text-align:center}
+#bar{position:sticky;top:0;z-index:60;background:#fff;border-bottom:1px solid #d9dee6;display:flex;align-items:center;gap:12px;padding:8px 22px;font:13px Inter,system-ui,sans-serif}
+#bar label{font-weight:600;color:#3d4655}
+#bar select{font:13px Inter;padding:4px 8px;border:1px solid #c8cfd8;border-radius:6px;background:#fff}
+#bar .hint{color:#6b7487;font-size:12px}
+#disc{position:sticky;top:42px;z-index:50;background:#fff7e0;border-bottom:1px solid #f1d58a;color:#6b4e00;font:12px Inter,system-ui,sans-serif;padding:7px 22px;text-align:center}
 #boot{font:13px Inter,system-ui,sans-serif;color:#6b7487;padding:40px;text-align:center}
+.section{overflow-x:hidden;max-width:100vw}
+#bar{flex-wrap:wrap;row-gap:6px}
+#bench{flex:1 1 auto;min-width:0}
+@media (max-width:768px){
+  #bar{padding:8px 12px}
+  #disc{font-size:11px;padding:6px 12px;line-height:1.45}
+  .divider{margin:6px 12px}
+  #bench{flex:1 1 100%;font-size:11px}
+}
 </style>
 </head>
 <body>
-<!-- Each part keeps its own styles and code inside its own shadow root, so the two never clash
-     and more parts can be added below the same way. -->
+<div id="bar">
+  <label for="market">Market</label>
+  <select id="market"></select>
+  <span class="hint" id="bench"></span>
+</div>
 <div id="disc"><b>Educational software · not investment advice.</b> Everything on this page is computed on your own computer from public data. Patterns and backtests are not recommendations. You are responsible for your own trades.</div>
 <div id="boot">Loading the dashboard…</div>
 <div class="section" id="smart-host"></div>
@@ -26,30 +42,71 @@ html,body{margin:0;background:#edf0f3}
 <div class="divider"></div>
 <div class="section" id="lab-host"></div>
 <script>
+const MARKET = localStorage.getItem("ml_market") || "in";
+const MP = {
+  in: {
+    benchmark: "NIFTY 50", benchmarkShort: "NIFTY", tz: "Asia/Kolkata", locale: "en-IN", currency: "₹",
+    livePill: "Live · NSE indices", foot: "A technical screen built from NSE and Yahoo data · prices 2–3 s behind NSE for what is on screen, about a minute for the rest · not investment advice",
+    sectorCount: 20, replayMax: 375, sessionOpenMin: 555,
+    themesNote: "NSE has no index for these groups — each shows its middle stock (half its stocks did better, half worse), and how many of its stocks beat the benchmark.",
+    stockCountLabel: "F&O", exchangeTag: "NSE sector index", defaultSym: "RELIANCE",
+  },
+  us: {
+    benchmark: "S&P 500", benchmarkShort: "S&P", tz: "America/New_York", locale: "en-US", currency: "$",
+    livePill: "Live · US indices", foot: "A technical screen built from Yahoo and public US market data · delayed quotes · not investment advice",
+    sectorCount: 11, replayMax: 390, sessionOpenMin: 570,
+    themesNote: "Industry groups without a dedicated sector index — each shows its middle stock and how many names beat the S&P 500 today.",
+    stockCountLabel: "S&P 500", exchangeTag: "GICS sector", defaultSym: "AAPL",
+  },
+};
+const PROF = MP[MARKET] || MP.in;
+function api(path) {
+  const u = new URL(path, location.origin);
+  u.searchParams.set("market", MARKET);
+  return u.pathname + u.search;
+}
 async function mount(hostId, url) {
   const html = await (await fetch(url, {cache: "no-store"})).text();
   const doc = new DOMParser().parseFromString(html, "text/html");
   const host = document.getElementById(hostId), root = host.attachShadow({mode: "open"});
-  // the part's page styles were written for a whole page: :root and body become the part itself
   const css = [...doc.querySelectorAll("style")].map(s => s.textContent).join("\n")
     .replace(/:root/g, ":host").replace(/html,body\{/g, ":host{display:block;");
   const code = [...doc.querySelectorAll("script:not([src])")].map(s => s.textContent);
   doc.querySelectorAll("script").forEach(s => s.remove());
   root.innerHTML = `<style>${css}</style>` + doc.body.innerHTML;
-  // its code looks things up in its own part only
   const scoped = new Proxy(document, {get(t, p) {
-    if (p === "getElementById") return id => root.getElementById(id);
-    if (p === "querySelector") return s => root.querySelector(s);
-    if (p === "querySelectorAll") return s => root.querySelectorAll(s);
+    if (p === "getElementById") return id => root.getElementById(id) || t.getElementById(id);
+    if (p === "querySelector") return s => root.querySelector(s) || t.querySelector(s);
+    if (p === "querySelectorAll") return s => { const a = root.querySelectorAll(s); return a.length ? a : t.querySelectorAll(s); };
     const v = t[p]; return typeof v === "function" ? v.bind(t) : v;
   }});
-  code.forEach(c => new Function("document", c)(scoped));
+  const prelude = "const api=(p)=>{const u=new URL(p,location.origin);u.searchParams.set('market',MARKET);return u.pathname+u.search;};";
+  for (const c of code) {
+    try { new Function("document", "MARKET", "PROF", prelude + c)(scoped, MARKET, PROF); }
+    catch (e) { console.error("mount", hostId, e); throw e; }
+  }
+}
+async function loadMarkets() {
+  const list = await (await fetch("/api/markets")).json();
+  const sel = document.getElementById("market");
+  sel.innerHTML = list.markets.map(m => `<option value="${m.id}" ${m.id===MARKET?"selected":""}>${m.label}</option>`).join("");
+  sel.onchange = () => { localStorage.setItem("ml_market", sel.value); location.reload(); };
+  const cur = list.markets.find(m => m.id === MARKET) || list.markets[0];
+  document.getElementById("bench").textContent = cur ? ("Benchmark: " + cur.benchmark) : "";
 }
 (async () => {
-  await mount("smart-host", "/smart.html");
-  document.getElementById("boot").remove();
-  await mount("sector-host", "/sector.html");
-  await mount("lab-host", "/lab.html");
+  const boot = document.getElementById("boot");
+  try {
+    await loadMarkets();
+    await mount("smart-host", "/smart.html");
+    await mount("sector-host", "/sector.html");
+    await mount("lab-host", "/lab.html");
+  } catch (e) {
+    if (boot) boot.textContent = "Dashboard failed to load — refresh the page. (" + e.message + ")";
+    console.error(e);
+    return;
+  }
+  boot?.remove();
 })();
 </script>
 </body>

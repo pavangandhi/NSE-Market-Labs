@@ -69,7 +69,8 @@ def metrics(e):
 
 
 def bench(C, start):
-    n = B.load("NIFTY", "1d").close
+    from . import swing as S
+    n = B.load(S._bench_sym(), "1d").close
     n = pd.Series(n.values, index=[x.date() for x in n.index])
     n = n[[pd.Timestamp(x) >= pd.Timestamp(start) for x in n.index]]
     r = C.pct_change(fill_method=None)
@@ -81,7 +82,8 @@ def bench(C, start):
 def momentum(C, start, top=20, every=21, regime=True):
     """Classic cross-sectional momentum: each month hold the top N by 6-month return (skipping the last week),
     only while Nifty is above its 200-day average; costs on every change."""
-    n = B.load("NIFTY", "1d").close
+    from . import swing as S
+    n = B.load(S._bench_sym(), "1d").close
     n = pd.Series(n.values, index=[x.date() for x in n.index])
     up = (n > n.rolling(200).mean()).reindex(C.index).ffill().fillna(False)
     R = C.pct_change(fill_method=None)

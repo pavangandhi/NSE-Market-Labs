@@ -20,7 +20,12 @@ CAND = {"strat": "VCP tightening break", "exit": "rr3_40", "k": 10,
                   "Trigger: close above the 10-day high on volume ≥ 1.3 × the 50-day average; buy next day's open",
                   "Stop: under the 10-day low (−0.3 ATR); target 3 × risk; exit after 40 trading days at the latest",
                   "Up to 10 positions of 10% each; when several trigger, take the strongest vs Nifty (63-day relative strength) first"]}
-OUT = M.DATA / "swing_summary.json"
+def _out():
+    return B.ROOT.parent / "swing_summary.json"
+
+
+def _cls_path():
+    return B.ROOT.parent / "classification.json"
 STATE = {"live": None, "t": 0}
 EXIT_NAMES = {"trail3": "3-ATR trailing stop", "ema20": "close under 20 EMA", "rr2_20": "2R or 20 days", "rr3_40": "3R or 40 days",
               "time5": "5 days", "time10": "10 days", "mr5": "close above 5 SMA"}
@@ -175,7 +180,7 @@ def build_summary():
            "curve_nifty": curve(nb), "curve_ew": curve(ew), "trades": int(len(log)),
            "win": round(float((log.pnl > 0).mean() * 100), 1) if len(log) else None},
            "robust": []}
-    OUT.write_text(json.dumps(out, default=float))
+    _out().write_text(json.dumps(out, default=float))
     return out
 
 
@@ -183,17 +188,25 @@ def stock_profile(t):
     """Which kinds of stocks the system's own trades (VCP, 3R/40d, market filter on) worked best in."""
     v = t[(t.strat == CAND["strat"]) & (t.exit == CAND["exit"]) & t.mkt_up].copy()
     try:
-        cls = json.loads((M.DATA / "classification.json").read_text())
+        cls = json.loads(_cls_path().read_text())
     except Exception:
         cls = {}
     v["sector"] = v.sym.map(lambda x: (cls.get(x) or {}).get("sector") or "Other")
-    mc = v.sym.map(lambda x: ((cls.get(x) or {}).get("mcap") or 0) / 1e7)
-    v["size"] = np.where(mc >= 50000, "Large cap (₹50k cr+)", np.where(mc >= 15000, "Mid cap (₹15–50k cr)", np.where(mc > 0, "Small cap (< ₹15k cr)", "Unknown")))
-    v["liq"] = pd.cut(v.val_cr, [0, 10, 30, 100, 1e9], labels=["Turnover < ₹10 cr/day", "₹10–30 cr/day", "₹30–100 cr/day", "₹100 cr+/day"])
+    us = getattr(B, "_SUFFIX", ".NS") != ".NS"
+    mc = v.sym.map(lambda x: (cls.get(x) or {}).get("mcap") or 0)
+    if us:
+        mc_b = mc / 1e9
+        v["size"] = np.where(mc_b >= 200, "Mega cap ($200B+)", np.where(mc_b >= 10, "Large cap ($10–200B)", np.where(mc_b > 0, "Mid/small cap (< $10B)", "Unknown cap")))
+        v["liq"] = pd.cut(v.val_cr, [0, 10, 30, 100, 1e9], labels=["Turnover < $10M/day", "$10–30M/day", "$30–100M/day", "$100M+/day"])
+    else:
+        mc = mc / 1e7
+        v["size"] = np.where(mc >= 50000, "Large cap (₹50k cr+)", np.where(mc >= 15000, "Mid cap (₹15–50k cr)", np.where(mc > 0, "Small cap (< ₹15k cr)", "Unknown")))
+        v["liq"] = pd.cut(v.val_cr, [0, 10, 30, 100, 1e9], labels=["Turnover < ₹10 cr/day", "₹10–30 cr/day", "₹30–100 cr/day", "₹100 cr+/day"])
     v["vol"] = pd.cut(v.risk, [0, 6, 9, 13, 100], labels=["Tight base (risk < 6%)", "Risk 6–9%", "Risk 9–13%", "Wide base (risk > 13%)"])
-    v["rsb"] = pd.cut(v.rs63, [-999, 0, 15, 30, 999], labels=["Weaker than Nifty", "RS 0–15", "RS 15–30", "RS 30+ (leaders)"])
+    bench = "S&P" if us else "Nifty"
+    v["rsb"] = pd.cut(v.rs63, [-999, 0, 15, 30, 999], labels=[f"Weaker than {bench}", "RS 0–15", "RS 15–30", "RS 30+ (leaders)"])
     out = {}
-    for col, title in (("sector", "Sector"), ("size", "Company size"), ("liq", "Liquidity"), ("vol", "Base width"), ("rsb", "Strength vs Nifty (3 months)")):
+    for col, title in (("sector", "Sector"), ("size", "Company size"), ("liq", "Liquidity"), ("vol", "Base width"), ("rsb", f"Strength vs {bench} (3 months)")):
         g = v.groupby(col, observed=True).agg(n=("net", "size"), avg=("net", "mean"), win=("net", lambda x: (x > 0).mean() * 100))
         g = g[g.n >= (25 if col == "sector" else 40)].sort_values("avg", ascending=False)
         out[title] = [{"k": str(k), "n": int(r.n), "avg": round(float(r.avg), 2), "win": round(float(r.win), 1)} for k, r in g.iterrows()]
@@ -206,16 +219,16 @@ def stock_profile(t):
 
 def summary():
     try:
-        s = json.loads(OUT.read_text())
+        s = json.loads(_out().read_text())
     except Exception:
         s = {"error": "run: python -m lab.setup"}
     # on a fresh install the backtest runs before the company classification exists: redo the stock profile once it does
     prof = s.get("profile") or {}
     if prof and all(r.get("k") in ("Other", "Unknown") for r in (prof.get("Sector", []) + prof.get("Company size", []))) \
-            and (M.DATA / "classification.json").exists():
+            and _cls_path().exists():
         try:
             s["profile"], s["best_stocks"] = stock_profile(pd.read_pickle(B.ROOT.parent / "swing_trades.pkl"))
-            OUT.write_text(json.dumps({k: v for k, v in s.items() if k not in ("live", "list", "exits")}, default=float))
+            _out().write_text(json.dumps({k: v for k, v in s.items() if k not in ("live", "list", "exits")}, default=float))
         except Exception:
             pass
     s["live"] = STATE["live"]

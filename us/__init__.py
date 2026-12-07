@@ -1,0 +1,1 @@
+# US market data engines (S&P 500 + GICS sectors).
