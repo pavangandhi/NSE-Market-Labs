@@ -40,12 +40,12 @@ you look at the market and decide for yourself.
 1. Click **Code**, then **Download ZIP**, then double-click the ZIP to unpack it
 2. Open **Terminal** (press Cmd+Space, type "Terminal") and run:
    ```bash
-   cd ~/Downloads/market-lab-main
+   cd ~/Downloads/NSE-Market-Labs-main
    bash install.sh
    ```
 3. After that, start it any time with:
    ```bash
-   cd ~/Downloads/market-lab-main && bash run.sh
+   cd ~/Downloads/NSE-Market-Labs-main && bash run.sh
    ```
 
 The dashboard keeps running while the window (or Terminal) stays open, and prices update on their own.
@@ -69,8 +69,8 @@ You need **Python 3.10 or newer** ([python.org/downloads](https://www.python.org
 
 **Mac / Linux**
 ```bash
-git clone https://github.com/heysanjeevv/market-lab.git   # or: Code > Download ZIP
-cd market-lab
+git clone https://github.com/pavangandhi/NSE-Market-Labs.git   # or: Code > Download ZIP
+cd NSE-Market-Labs
 bash install.sh
 ```
 
