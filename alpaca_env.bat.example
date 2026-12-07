@@ -1,0 +1,7 @@
+@echo off
+rem Copy to alpaca_env.bat (not committed). Paste paper keys from app.alpaca.markets
+rem Also copy config\us\feed.alpaca.json to data\us\feed.json for Alpaca quotes.
+rem run.bat loads this file automatically if present.
+set APCA_API_KEY_ID=PK_REPLACE_ME
+set APCA_API_SECRET_KEY=REPLACE_ME
+set ML_ALPACA_FEED=iex

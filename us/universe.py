@@ -71,14 +71,71 @@ def bind(prof, clock):
     HIST.mkdir(exist_ok=True)
 
 
+def load_extras():
+    p = M.DATA / "extras.json"
+    try:
+        raw = json.loads(p.read_text())
+    except Exception:
+        return {}
+    return {k.upper(): v for k, v in raw.items() if not str(k).startswith("_") and isinstance(v, dict)}
+
+
+def tape_symbols():
+    """S&P 500 only — Smart Money / full-map refresh (not watchlist extras)."""
+    return [s for s, c in U["list"].items() if not c.get("extra")]
+
+
+def register_symbol(sym, meta=None):
+    """Ad-hoc US ticker (search hit): quotes + stock view, not Smart Money tape."""
+    sym = sym.upper()
+    meta = dict(meta or {})
+    meta.setdefault("extra", True)
+    U["list"][sym] = {**U["list"].get(sym, {}), **meta}
+    base = U["cls"].get(sym, {})
+    U["cls"][sym] = {**base, **meta, "name": meta.get("name") or base.get("name") or sym}
+
+
+def load_watchlist():
+    p = M.DATA / "watchlist.json"
+    try:
+        raw = json.loads(p.read_text())
+    except Exception:
+        return {}
+    return {k.upper(): v for k, v in raw.items() if not str(k).startswith("_") and isinstance(v, dict)}
+
+
+def apply_extras(log=print):
+    """US-listed names outside the S&P 500 (search + charts; not on the Smart Money tape)."""
+    merged = {}
+    merged.update(load_watchlist())
+    merged.update(load_extras())
+    if not merged:
+        return
+    for sym, meta in merged.items():
+        register_symbol(sym, meta)
+    log(f"US watchlist/extras: {len(merged)} symbols (e.g. {', '.join(list(merged)[:5])})")
+
+
 def sp500():
     from sm import market as M_in
 
     get = (M or M_in).get
-    url = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/master/data/constituents.csv"
+    urls = (
+        "https://datahub.io/core/s-and-p-500-companies/r/constituents.csv",
+        "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/master/data/constituents.csv",
+    )
+    text = None
+    for url in urls:
+        try:
+            text = get(url).decode()
+            break
+        except Exception:
+            continue
+    if not text:
+        raise RuntimeError("could not download S&P 500 constituents")
     out = {}
-    for row in csv.DictReader(io.StringIO(get(url).decode())):
-        sym = row["Symbol"].strip()
+    for row in csv.DictReader(io.StringIO(text)):
+        sym = row["Symbol"].strip().replace(".", "-")
         gics = row["GICS Sector"].strip()
         sec = GICS_TO_NAME.get(gics, gics)
         out[sym] = {"name": row["Security"].strip(), "industry": (row.get("GICS Sub-Industry") or "").strip(), "sector": sec}

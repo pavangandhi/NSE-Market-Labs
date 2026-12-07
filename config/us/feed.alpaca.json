@@ -1,0 +1,6 @@
+{
+  "us_feed": "alpaca",
+  "alpaca_paper_url": "https://paper-api.alpaca.markets",
+  "alpaca_data_url": "https://data.alpaca.markets",
+  "alpaca_feed": "iex"
+}

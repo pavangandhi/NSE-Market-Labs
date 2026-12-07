@@ -37,7 +37,7 @@ def sector_of(sym, industry):
 
 
 def sym_list():
-    return dict(U.U["list"])
+    return {s: U.U["list"][s] for s in U.tape_symbols()}
 
 
 def spark(symbols):

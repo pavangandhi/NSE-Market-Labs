@@ -11,11 +11,17 @@ if not exist .venv\Scripts\python.exe (
 .venv\Scripts\pip install -q -r requirements.txt
 if not exist data mkdir data
 if not exist data\us mkdir data\us
+echo Seeding US config templates into data\us ...
+.venv\Scripts\python -m lab.seed_config
 echo(
 echo Downloading India ^(NSE^) and US ^(S^&P 500^). First run usually takes 20-45 minutes.
 echo Keep this window open.
 echo(
 .venv\Scripts\python -m lab.setup --all --force
 echo(
-echo Done. Double-click run.bat to start the dashboard. Use the Market menu for India or US.
+echo(
+echo Done.
+echo   - Daily: double-click run.bat  ^(http://localhost:8810/^)
+echo   - Optional US live: alpaca_env.bat.example -^> alpaca_env.bat + config\us\feed.alpaca.json -^> data\us\feed.json
+echo   - See SETUP.md for a new PC checklist.
 pause

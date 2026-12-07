@@ -140,7 +140,7 @@ def record():
 
 def run(log=print):
     last = {"idx": 0, "watch": 0, "members": 0, "fast": 0, "day": None}
-    syms = sorted(U.U["list"].keys())
+    syms = sorted(U.tape_symbols())
     while True:
         try:
             today = M.now().date()

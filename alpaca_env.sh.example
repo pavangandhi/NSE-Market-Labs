@@ -1,0 +1,5 @@
+#!/bin/bash
+# Copy to alpaca_env.sh, paste paper keys, then:  bash run.sh  (sources this file)
+export APCA_API_KEY_ID=PK_REPLACE_ME
+export APCA_API_SECRET_KEY=REPLACE_ME
+export ML_ALPACA_FEED=iex

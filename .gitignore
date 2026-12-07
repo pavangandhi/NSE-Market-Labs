@@ -3,3 +3,6 @@ __pycache__/
 data/
 *.pyc
 .DS_Store
+alpaca_env.bat
+alpaca_env.sh
+.env

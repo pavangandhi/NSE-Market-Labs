@@ -1,0 +1,7 @@
+{
+  "us_feed": "yahoo",
+  "_comment": "For Alpaca live US quotes: set us_feed to alpaca and add keys via alpaca_env.bat (see docs/FEEDS.md).",
+  "alpaca_paper_url": "https://paper-api.alpaca.markets",
+  "alpaca_data_url": "https://data.alpaca.markets",
+  "alpaca_feed": "iex"
+}

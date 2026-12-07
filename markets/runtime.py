@@ -67,7 +67,14 @@ def _boot_us(log):
     L_us.bind(prof, clk)
     F_us.bind(prof, clk)
     from markets.feeds import us_feed_provider
-    log(f"US quotes: {us_feed_provider(prof, clk).name}")
+    feed = us_feed_provider(prof, clk)
+    log(f"US quotes: {feed.name}")
+    if feed.name == "alpaca":
+        st = feed.verify_paper_account()
+        if st:
+            log(f"Alpaca paper trading API OK ({feed.paper_base})")
+        else:
+            log("Alpaca market data: set paper keys in APCA_API_KEY_ID / APCA_API_SECRET_KEY")
     N_us.bind(prof, clk)
     rt = {"profile": prof, "M": clk, "U": U_us, "L": L_us, "F": F_us, "N": N_us,
           "RS": RS_us, "LV": None, "SW": make_swing(prof), "cache": {}, "warm": {}}
@@ -78,6 +85,7 @@ def _boot_us(log):
         U_us.U["list"] = {}
     if U_us.CLS.exists():
         U_us.U["cls"] = json.loads(U_us.CLS.read_text())
+    U_us.apply_extras(log)
     threading.Thread(target=L_us.run, kwargs={"log": log}, daemon=True, name="live-us").start()
     threading.Thread(target=F_us.run, kwargs={"log": log}, daemon=True, name="feed-us").start()
 

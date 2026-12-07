@@ -2,6 +2,7 @@
 Supports India (NSE) and United States (S&P 500) via ?market=in|us."""
 import contextvars
 import json
+import re
 import threading
 import time
 import urllib.parse
@@ -331,6 +332,15 @@ def stock_view(sym):
     prof = _p()
     sym = sym.upper()
     listed = sym in (U.U.get("list") or {}) or sym in (U.U.get("cls") or {})
+    if prof["id"] == "us" and not listed:
+        from us import symbol_lookup as SL
+
+        if SL.looks_like_ticker(sym):
+            for hit in SL.search(sym, limit=3):
+                if hit["sym"] == sym and hasattr(U, "register_symbol"):
+                    U.register_symbol(sym, hit)
+                    listed = True
+                    break
     c = U.U["cls"].get(sym) or {}
     q = {}
     try:
@@ -345,7 +355,8 @@ def stock_view(sym):
         return {
             "sym": sym,
             "missing": True,
-            "message": f"{sym} is not in the {prof['label']} stock universe ({prof['benchmark']}).",
+            "message": f"{sym} is not in the {prof['label']} stock universe ({prof['benchmark']})."
+            + (" Add it under data/us/extras.json and restart." if prof["id"] == "us" else ""),
             "other_market": other,
             "other_label": "India (NSE)" if other == "in" else "United States",
             "default_sym": prof["default_sym"],
@@ -412,13 +423,48 @@ def stock_view(sym):
 
 def search(q):
     U, L = _U(), _L()
-    q = q.strip().upper()
+    q_raw = q.strip()
+    q = q_raw.upper()
     out = [{"type": "sector", "name": s["name"]} for s in U.SECTORS if q in s["name"].upper()]
+    seen = set()
+
+    def _stock_match(sym, name):
+        name = (name or "").upper()
+        sym = sym.upper()
+        if sym == q or (len(q) >= 1 and sym.startswith(q) and len(q) >= 2):
+            return True
+        if len(q) < 2:
+            return False
+        if len(q) <= 5 and sym != q:
+            return bool(re.search(r"(^|\b)" + re.escape(q) + r"(\b|$)", name))
+        return q in name
+
+    def _add_stock(sym, meta):
+        if sym in seen or len(out) > 14:
+            return
+        seen.add(sym)
+        out.append({"type": "stock", "sym": sym, "name": (meta or {}).get("name"), "pct": L.price(sym).get("pct"),
+                    "extra": bool((meta or {}).get("extra"))})
+
     for s, c in U.U["cls"].items():
-        if q in s or q in (c.get("name") or "").upper():
-            out.append({"type": "stock", "sym": s, "name": c.get("name"), "pct": L.price(s).get("pct")})
-        if len(out) > 14:
-            break
+        if _stock_match(s, c.get("name")):
+            _add_stock(s, c)
+    if _p()["id"] == "us":
+        for s, meta in (U.U.get("list") or {}).items():
+            if s in seen:
+                continue
+            if _stock_match(s, meta.get("name")):
+                _add_stock(s, meta)
+        stock_n = sum(1 for x in out if x.get("type") == "stock")
+        if stock_n < 12 and len(q_raw) >= 1:
+            from us import symbol_lookup as SL
+
+            for hit in SL.search(q_raw, limit=12 - stock_n):
+                if hit["sym"] in seen:
+                    continue
+                if hasattr(U, "register_symbol"):
+                    U.register_symbol(hit["sym"], hit)
+                _add_stock(hit["sym"], hit)
     return out
 
 
@@ -482,8 +528,18 @@ class Handler(SimpleHTTPRequestHandler):
                 M, U, L = _M(), _U(), _L()
                 if u.path == "/api/feed/info" and prof["id"] == "us":
                     from markets.feeds import us_feed_provider
+                    from markets.feeds.config import load_us_feed_config
                     p = us_feed_provider(prof, M)
-                    return self.send_json({"market": prof["id"], "provider": p.name, "extended_session": prof.get("session_extended")})
+                    cfg = load_us_feed_config(prof["data_dir"])
+                    info = {"market": prof["id"], "provider": p.name, "extended_session": prof.get("session_extended")}
+                    if p.name == "alpaca":
+                        info.update(
+                            alpaca_data=getattr(p, "data_base", None),
+                            alpaca_paper=getattr(p, "paper_base", None),
+                            alpaca_feed=getattr(p, "feed", None),
+                            keys_configured=bool(cfg.get("alpaca_key_id") and cfg.get("alpaca_secret_key")),
+                        )
+                    return self.send_json(info)
                 # Smart Money
                 if u.path == "/api/sm/live":
                     return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1"))

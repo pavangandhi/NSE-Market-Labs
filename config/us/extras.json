@@ -1,0 +1,28 @@
+{
+  "_comment": "Large US-listed names not in the S&P 500 (e.g. foreign HQ). Restart app after edits.",
+  "ARM": {
+    "name": "Arm Holdings plc",
+    "industry": "Semiconductors",
+    "sector": "Technology"
+  },
+  "TSM": {
+    "name": "Taiwan Semiconductor Manufacturing Company Limited",
+    "industry": "Semiconductors",
+    "sector": "Technology"
+  },
+  "ASML": {
+    "name": "ASML Holding N.V.",
+    "industry": "Semiconductor Equipment",
+    "sector": "Technology"
+  },
+  "NVO": {
+    "name": "Novo Nordisk A/S",
+    "industry": "Pharmaceuticals",
+    "sector": "Health Care"
+  },
+  "SONY": {
+    "name": "Sony Group Corporation",
+    "industry": "Consumer Electronics",
+    "sector": "Consumer Disc."
+  }
+}

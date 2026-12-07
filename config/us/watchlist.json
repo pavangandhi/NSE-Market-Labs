@@ -1,0 +1,48 @@
+{
+  "_comment": "Extra searchable US names. Search also resolves any US ticker via Yahoo.",
+  "ARM": {
+    "name": "Arm Holdings plc",
+    "industry": "Semiconductors",
+    "sector": "Technology"
+  },
+  "MELI": {
+    "name": "MercadoLibre, Inc.",
+    "industry": "Internet Retail",
+    "sector": "Consumer Disc."
+  },
+  "SHOP": {
+    "name": "Shopify Inc.",
+    "industry": "Software",
+    "sector": "Technology"
+  },
+  "TEAM": {
+    "name": "Atlassian Corporation",
+    "industry": "Software",
+    "sector": "Technology"
+  },
+  "SNOW": {
+    "name": "Snowflake Inc.",
+    "industry": "Software",
+    "sector": "Technology"
+  },
+  "RIVN": {
+    "name": "Rivian Automotive, Inc.",
+    "industry": "Auto Manufacturers",
+    "sector": "Consumer Disc."
+  },
+  "ZM": {
+    "name": "Zoom Communications, Inc.",
+    "industry": "Software",
+    "sector": "Technology"
+  },
+  "OKTA": {
+    "name": "Okta, Inc.",
+    "industry": "Software",
+    "sector": "Technology"
+  },
+  "DDOG": {
+    "name": "Datadog, Inc.",
+    "industry": "Software",
+    "sector": "Technology"
+  }
+}

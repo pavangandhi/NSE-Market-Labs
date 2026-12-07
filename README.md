@@ -1,8 +1,10 @@
-# Market Lab: an NSE market dashboard you run on your own computer
+# Market Lab: India (NSE) + US markets on your own computer
 
-A free, open-source dashboard for the Indian stock market. It runs on **your** computer, fetches **public**
+A free, open-source dashboard for **India (NSE F&O / sectors)** and **United States (S&P 500 + search for other US tickers)**. It runs on **your** computer, fetches **public**
 data, and does every calculation locally. Nobody sends you tips:
 you look at the market and decide for yourself.
+
+**Moving to a new PC?** See **[SETUP.md](SETUP.md)** (what to copy, install once, optional Alpaca keys).
 
 > **Educational software, not investment advice.** The authors are not SEBI-registered investment advisers or
 > research analysts. Patterns, backtests and research notes are produced by fixed rules from public data and may be
@@ -89,8 +91,9 @@ Then open **http://localhost:8810** (it opens by itself). Keep the window runnin
 Refresh both markets any time with `.venv\Scripts\python -m lab.setup --all` (Mac/Linux: `.venv/bin/python -m lab.setup --all`). For one market only: `--market in` or `--market us`.
 
 ## Data sources
-NSE's public website (index members, quotes, company filings), Yahoo Finance (price history), Google News RSS
-(headlines) and Wikipedia (company summaries), each fetched politely from your own computer for your own use. Check each source's terms before using the data for anything else.
+**India:** NSE public website, Yahoo Finance, Google News RSS, Wikipedia.  
+**US:** Yahoo Finance by default; optional [Alpaca](https://alpaca.markets/) market data for live quotes ([docs/FEEDS.md](docs/FEEDS.md)).  
+All fetched from your own computer for your own use — check each provider's terms.
 
 ## License
 MIT. See [LICENSE](LICENSE).
