@@ -20,9 +20,14 @@ def resolve_status(clock, yahoo_state=None):
     if not mapped:
         return base
     if mapped == "open":
-        return "open"
+        return base if base in ("pre-market", "after-hours", "pre-open") else "open"
     if base == "open":
         return "open"
+    # Yahoo often stays REGULAR/CLOSED while local extended-hours clock is active
+    if mapped == "closed" and base in ("pre-market", "after-hours", "pre-open"):
+        return base
+    if mapped in ("closed", "open") and base in ("pre-market", "after-hours"):
+        return base
     return mapped
 
 

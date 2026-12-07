@@ -249,6 +249,7 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
   <div class="note">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle updates live every 3 seconds.</div>
 </div></div>
 <script>
+if (window.top === window.self && /\/smart\.html$/i.test(location.pathname)) location.replace("/");
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pc = (x, d = 2) => x == null ? "–" : (x > 0 ? "+" : "") + Number(x).toFixed(d) + "%";
@@ -725,7 +726,7 @@ function fastRender() {
 setInterval(() => { if (!RTD || !D) return; RTD = false; relist(); if (!document.querySelector("#modal[style*=flex]")) fastRender(); }, 250);
 new ResizeObserver(() => render()).observe($("stage"));
 load();     // the page's #hash belongs to the Sector Map below
-setInterval(load, 4000);
+setInterval(load, MARKET === "us" ? 2500 : 4000);
 
 // ---------- pop-up chart with the smart-money layers, live last candle ----------
 let MC, MS, MV, MD = null, MTF = "5m", MSYM = null, MQ = null;

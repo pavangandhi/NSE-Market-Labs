@@ -17,12 +17,12 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
 
+from markets.feeds.yahoo_meta import chart_query, ltp_from_meta, ltp_from_spark, spark_query, time_from_meta
 from markets.session import resolve_status
 
 from . import market as M
 from . import smc
 
-SPARK = "https://query2.finance.yahoo.com/v7/finance/spark?symbols={}&range=1d&interval=1m"
 INDICES = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "SENSEX": "^BSESN"}
 ORIGIN = pd.Timestamp("2000-01-03 03:45", tz="UTC")
 
@@ -91,15 +91,15 @@ def industries():
 
 def spark(symbols):
     out = {}
-    d = json.loads(M.get(SPARK.format(",".join(urllib.parse.quote(s) for s in symbols))))
+    d = json.loads(M.get(spark_query(symbols)))
     for res in d["spark"]["result"]:
         r = (res.get("response") or [None])[0]
         if not r or not r.get("timestamp"):
             continue
         s = pd.Series(r["indicators"]["quote"][0]["close"], index=pd.to_datetime(r["timestamp"], unit="s", utc=True)).dropna()
         m = r["meta"]
-        out[res["symbol"]] = {"closes": s, "ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"),
-                              "time": m.get("regularMarketTime"), "market_state": m.get("marketState")}
+        out[res["symbol"]] = {"closes": s, "ltp": ltp_from_spark(m, s), "prev": m.get("chartPreviousClose") or m.get("previousClose"),
+                              "time": time_from_meta(m) or m.get("regularMarketTime"), "market_state": m.get("marketState")}
     return out
 
 
@@ -276,14 +276,16 @@ def snapshot(paths=True):
 def quote(sym):
     """Fresh last price of one symbol (for the pop-up chart's live candle)."""
     y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
-    m = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1m&range=1d", 8)["chart"]["result"][0]["meta"]
-    return {"ltp": m.get("regularMarketPrice"), "time": m.get("regularMarketTime"), "prev": m.get("chartPreviousClose")}
+    q = chart_query("1m", "1d")
+    m = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?{q}", 8)["chart"]["result"][0]["meta"]
+    return {"ltp": ltp_from_meta(m), "time": time_from_meta(m), "prev": m.get("chartPreviousClose")}
 
 
 def chart(sym, tf="5m"):
     rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
     y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
+    q = chart_query(tf, rng)
+    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?{q}")["chart"]["result"][0]
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
                       index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["open", "high", "low", "close"])
@@ -296,7 +298,7 @@ def chart(sym, tf="5m"):
             pass
     rd = smc.read(df, 2 if tf in ("1m", "5m") else 3, daily) if len(df) >= 30 else None
     m = d["meta"]
-    return {"sym": sym, "tf": tf, "ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"),
+    return {"sym": sym, "tf": tf, "ltp": ltp_from_meta(m), "prev": m.get("chartPreviousClose"),
             "candles": [{"time": int(t.timestamp()), "open": r.open, "high": r.high, "low": r.low, "close": r.close, "volume": r.volume}
                         for t, r in df.iterrows()], "read": rd}
 

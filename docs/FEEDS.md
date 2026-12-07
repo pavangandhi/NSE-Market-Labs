@@ -20,7 +20,7 @@ India is **not** wired to TradingView; keep NSE/Yahoo unless you add a separate 
 | Charts | Yahoo chart API (even when quotes come from TV UDF) |
 | Extended session | Profile `session_extended`: 04:00 → 03:00 ET next day (~23h active window for status/polling) |
 
-Default provider: **yahoo** (`markets/feeds/yahoo_us.py`).
+Default provider: **yahoo** (`markets/feeds/yahoo_us.py`). US uses `includePrePost=true` on chart/spark calls and picks `preMarketPrice` / `postMarketPrice` when Yahoo reports `PRE` / `POST` (delayed quotes; no extra config file needed).
 
 ## TradingView UDF binding
 

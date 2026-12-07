@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from markets.feeds import us_feed_provider
+from markets.feeds.yahoo_meta import chart_query, ltp_from_meta
 from markets.profiles import yahoo_symbol
 from . import universe as U
 DAYS = None
@@ -101,9 +102,12 @@ def index_value(name):
 
 def _etf_meta(y):
     try:
-        d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1d&range=1mo", 12)["chart"]["result"][0]
+        q = chart_query("1m", "1d")
+        d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?{q}", 12)["chart"]["result"][0]
         m = d["meta"]
-        last, prev = m.get("regularMarketPrice"), m.get("chartPreviousClose")
+        cl = [c for c in d["indicators"]["quote"][0]["close"] if c is not None]
+        last = float(cl[-1]) if cl else ltp_from_meta(m)
+        prev = m.get("chartPreviousClose")
         return {"name": m.get("shortName") or y, "last": last, "pct": round((last / prev - 1) * 100, 2) if last and prev else None,
                 "prev": prev, "pe": None, "w1": None, "m1": None}
     except Exception:

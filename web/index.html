@@ -88,7 +88,10 @@ async function mount(hostId, url) {
   }
 }
 async function loadMarkets() {
-  const list = await (await fetch("/api/markets")).json();
+  const res = await fetch("/api/markets", {cache: "no-store"});
+  if (!res.ok) throw new Error("/api/markets failed — update app.py and restart run.bat");
+  const list = await res.json();
+  if (!list.markets || list.markets.length < 2) throw new Error("Server only has one market — copy the full project (markets/ + web/index.html) and restart");
   const sel = document.getElementById("market");
   sel.innerHTML = list.markets.map(m => `<option value="${m.id}" ${m.id===MARKET?"selected":""}>${m.label}</option>`).join("");
   sel.onchange = () => {

@@ -259,6 +259,7 @@ table.ag td{padding:2px 4px;text-align:right;font-family:"JetBrains Mono";font-s
   <div class="muted" style="font-size:11px;margin-top:8px">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle updates live every 3 seconds</div>
 </div></div>
 <script>
+if (window.top === window.self && /\/sector\.html$/i.test(location.pathname)) location.replace("/");
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pc = (x, d = 2) => x == null || isNaN(x) ? "–" : (x > 0 ? "+" : "") + Number(x).toFixed(d) + "%";

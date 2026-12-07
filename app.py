@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 import pandas as pd
 
+from markets.feeds.yahoo_meta import chart_query, ltp_from_meta, time_from_meta
 from markets.profiles import yahoo_symbol
 from markets.runtime import boot_all, get_market, list_markets
 from markets.session import resolve_status
@@ -426,14 +427,16 @@ def chart(sym, tf):
     prof = _p()
     rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
     y = sym if sym.startswith("^") else yahoo_symbol(prof, sym)
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
+    q = chart_query(tf, rng)
+    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?{q}")["chart"]["result"][0]
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
                       index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["open", "high", "low", "close"])
     df["volume"] = df["volume"].fillna(0)
     rd = smc.read(df, 2 if tf in ("1m", "5m") else 3) if len(df) >= 30 else None
     m = d["meta"]
-    return {"sym": sym, "tf": tf, "ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"), "time": m.get("regularMarketTime"),
+    ltp = float(df["close"].iloc[-1]) if len(df) else ltp_from_meta(m)
+    return {"sym": sym, "tf": tf, "ltp": ltp, "prev": m.get("chartPreviousClose"), "time": time_from_meta(m),
             "candles": [{"time": int(t.timestamp()), "open": r.open, "high": r.high, "low": r.low, "close": r.close, "volume": r.volume} for t, r in df.iterrows()],
             "read": rd}
 

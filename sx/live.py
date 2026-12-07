@@ -16,10 +16,10 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
+from markets.feeds.yahoo_meta import ltp_from_meta, ltp_from_spark, spark_query, time_from_meta
+
 from . import market as M
 from . import universe as U
-
-SPARK = "https://query2.finance.yahoo.com/v7/finance/spark?symbols={}&range=1d&interval=1m"
 DAYS = M.DATA / "days"
 DAYS.mkdir(exist_ok=True)
 S = {"indices": {}, "stocks": {}, "members": {}, "spark": {}, "market_state": None, "focus": [], "focus_until": 0, "day": {"snaps": []},
@@ -79,7 +79,7 @@ def spark(symbols):
     out = {}
     for i in range(0, len(symbols), 20):
         try:
-            d = json.loads(M.get(SPARK.format(",".join(urllib.parse.quote(s) for s in symbols[i:i + 20]))))
+            d = json.loads(M.get(spark_query(symbols[i:i + 20])))
         except Exception as e:
             S["errors"] += 1
             if "429" in str(e):
@@ -92,7 +92,8 @@ def spark(symbols):
                 continue
             m = r["meta"]
             cl = pd.Series(r["indicators"]["quote"][0]["close"], index=pd.to_datetime(r["timestamp"], unit="s", utc=True)).dropna()
-            out[res["symbol"]] = {"ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"), "time": m.get("regularMarketTime"),
+            out[res["symbol"]] = {"ltp": ltp_from_spark(m, cl), "prev": m.get("chartPreviousClose") or m.get("previousClose"),
+                                  "time": time_from_meta(m) or m.get("regularMarketTime"),
                                   "closes": cl, "market_state": m.get("marketState")}
         time.sleep(0.08)
     return out

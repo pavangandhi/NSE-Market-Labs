@@ -17,6 +17,7 @@ PROFILES = {
         "news_gl": ("en-IN", "IN", "IN:en"),
         "sm_indices": {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "SENSEX": "^BSESN"},
         "research_indices": {"NIFTY", "BANKNIFTY", "SENSEX", "FINNIFTY", "MIDCPNIFTY"},
+        "yahoo_prepost": True,
     },
     "us": {
         "id": "us",
@@ -35,6 +36,7 @@ PROFILES = {
         "news_gl": ("en-US", "US", "US:en"),
         "sm_indices": {"SPX": "^GSPC", "NASDAQ": "^IXIC", "DOW": "^DJI"},
         "research_indices": {"SPX", "NASDAQ", "DOW"},
+        "yahoo_prepost": True,
     },
 }
 

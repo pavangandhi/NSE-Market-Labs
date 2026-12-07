@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from markets.feeds import us_feed_provider
+from markets.feeds.yahoo_meta import ltp_from_meta, time_from_meta
 from markets.profiles import yahoo_symbol
 from markets.session import resolve_status
 from sm import smc
@@ -203,7 +204,7 @@ def quote(sym):
     if g.get("ltp"):
         return {"ltp": g["ltp"], "time": g.get("time"), "prev": g.get("prev")}
     m = FEED.chart_meta(y, "1m", "1d", 8)["meta"]
-    return {"ltp": m.get("regularMarketPrice"), "time": m.get("regularMarketTime"), "prev": m.get("chartPreviousClose")}
+    return {"ltp": ltp_from_meta(m), "time": time_from_meta(m), "prev": m.get("chartPreviousClose")}
 
 
 def chart(sym, tf="5m"):
@@ -222,7 +223,8 @@ def chart(sym, tf="5m"):
             pass
     rd = smc.read(df, 2 if tf in ("1m", "5m") else 3, daily) if len(df) >= 30 else None
     m = d["meta"]
-    return {"sym": sym, "tf": tf, "ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"),
+    ltp = float(df["close"].iloc[-1]) if len(df) else ltp_from_meta(m)
+    return {"sym": sym, "tf": tf, "ltp": ltp, "prev": m.get("chartPreviousClose"),
             "candles": [{"time": int(t.timestamp()), "open": r.open, "high": r.high, "low": r.low, "close": r.close, "volume": r.volume}
                         for t, r in df.iterrows()], "read": rd}
 
@@ -244,10 +246,15 @@ def run(log=print):
                     except Exception:
                         pass
                 cycle(True, True)
-                STATE["daily"] = load_daily(list(STATE["meta"]), log)
+                STATE["daily"] = STATE.get("daily") or {}
+
+                def _daily_job():
+                    STATE["daily"] = load_daily(list(STATE["meta"]), log)
+
+                threading.Thread(target=_daily_job, daemon=True, name="us-daily").start()
             live = M.is_open()
             slow = time.time() < STATE["slow_until"]
-            every = 20 if live and not slow else 120 if live else 300
+            every = 12 if live and not slow else 90 if live else 300
             if time.time() - last["stocks"] >= every:
                 st = time.time() - last["struct"] >= 90
                 cycle(True, st)
@@ -258,4 +265,4 @@ def run(log=print):
                 cycle(False, False)
         except Exception as e:
             log(f"us feed: {e}")
-        time.sleep(4 if M.is_open() else 60)
+        time.sleep(3 if M.is_open() else 45)

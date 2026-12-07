@@ -79,14 +79,22 @@ class Clock:
     def market_status(self, t=None):
         t = t or self.now()
         m = t.hour * 60 + t.minute
-        if self._ext_open is not None and self._in_band(m, self._ext_open, self._ext_close, self._ext_overnight):
-            d = t.date()
-            if self.is_trading_day(d):
+        d = t.date()
+        if self._ext_open is not None:
+            prev_day = d - timedelta(days=1)
+            trading = self.is_trading_day(d) or (self._ext_overnight and m < self._ext_close and self.is_trading_day(prev_day))
+            if not trading:
+                return "closed"
+            if self._ext_overnight and m < self._ext_close:
+                return "after-hours"
+            if m < self._ext_open:
+                return "closed"
+            if m < self._open:
+                return "pre-market"
+            if m <= self._close:
                 return "open"
-            if self._ext_overnight and m < self._ext_close and self.is_trading_day(d - timedelta(days=1)):
-                return "open"
-            return "closed"
-        if not self.is_trading_day(t.date()):
+            return "after-hours"
+        if not self.is_trading_day(d):
             return "closed"
         if m < self._open:
             return "pre-open" if m >= self._open - 15 else "closed"
