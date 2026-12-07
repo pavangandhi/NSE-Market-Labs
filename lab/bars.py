@@ -29,6 +29,17 @@ def yahoo(sym):
     return INDICES.get(sym, sym.replace(".", "-") + _SUFFIX)
 
 
+def yahoo_candidates(sym):
+    """NSE symbol first; for some Nifty names Yahoo only lists the BSE ticker."""
+    if sym in INDICES:
+        yield yahoo(sym)
+        return
+    base = sym.replace(".", "-")
+    yield base + _SUFFIX
+    if _SUFFIX == ".NS":
+        yield base + ".BO"
+
+
 def universe():
     """Stock list for the active market (see lab.market_env.apply)."""
     if _SUFFIX != ".NS":
@@ -45,13 +56,7 @@ def universe():
     return sorted(syms)
 
 
-def download(sym, tf):
-    y = urllib.parse.quote(yahoo(sym))
-    raw = _clock.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{y}?interval={tf}&range={RANGE[tf]}", 30)
-    res = (raw.get("chart") or {}).get("result") or []
-    if not res:
-        raise ValueError(f"no Yahoo chart data for {y} ({tf})")
-    d = res[0]
+def _chart_df(d, tf):
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
                       index=pd.to_datetime(d["timestamp"], unit="s", utc=True).tz_convert(_clock.IST)).dropna(subset=["open", "high", "low", "close"])
@@ -61,6 +66,24 @@ def download(sym, tf):
         lo, hi = _SESSION
         df = df[(t >= lo) & (t < hi)]
     return df[~df.index.duplicated(keep="last")]
+
+
+def download(sym, tf):
+    last_err = None
+    cands = list(yahoo_candidates(sym))
+    for i, y in enumerate(cands):
+        try:
+            raw = _clock.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={RANGE[tf]}", 30)
+            res = (raw.get("chart") or {}).get("result") or []
+            if not res:
+                raise ValueError(f"no Yahoo chart data for {y} ({tf})")
+            return _chart_df(res[0], tf)
+        except Exception as e:
+            last_err = e
+            if i + 1 < len(cands) and ("404" in str(e) or "no Yahoo chart" in str(e)):
+                continue
+            raise
+    raise last_err or ValueError(f"no data for {sym}")
 
 
 def path(sym, tf):
