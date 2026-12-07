@@ -21,6 +21,7 @@ from us import universe as U_us
 from lab import live as LV_in
 from lab import swing_live as SW_in
 from lab import research as RS_in
+from lab import research_us as RS_us
 
 MARKETS = {}
 
@@ -60,13 +61,16 @@ def _boot_in(log):
 
 def _boot_us(log):
     prof = PROFILES["us"]
-    clk = Clock(prof["tz"], prof["data_dir"], open_hm=prof["session"][0], close_hm=prof["session"][1])
+    clk = Clock(prof["tz"], prof["data_dir"], open_hm=prof["session"][0], close_hm=prof["session"][1],
+                extended=prof.get("session_extended"))
     U_us.bind(prof, clk)
     L_us.bind(prof, clk)
     F_us.bind(prof, clk)
+    from markets.feeds import us_feed_provider
+    log(f"US quotes: {us_feed_provider(prof, clk).name}")
     N_us.bind(prof, clk)
     rt = {"profile": prof, "M": clk, "U": U_us, "L": L_us, "F": F_us, "N": N_us,
-          "RS": None, "LV": None, "SW": make_swing(prof), "cache": {}, "warm": {}}
+          "RS": RS_us, "LV": None, "SW": make_swing(prof), "cache": {}, "warm": {}}
     try:
         U_us.U["list"] = U_us.sp500()
     except Exception as e:
@@ -107,4 +111,6 @@ def _boot_us(log):
 def boot_all(log=print):
     _boot_in(log)
     _boot_us(log)
+    from lab.bootstrap import start_warm_all
+    start_warm_all(log)
     log(f"Markets ready: {', '.join(MARKETS)}")

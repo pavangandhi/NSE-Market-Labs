@@ -1,5 +1,5 @@
 @echo off
-rem One-time install on Windows: a private Python environment, the libraries, then your own data and backtest (10-20 min).
+rem One-time install: private Python env, libraries, then India + US data and swing backtests (20-45 min).
 cd /d "%~dp0"
 set PYTHONUTF8=1
 where py >nul 2>nul && (set PY=py -3) || (set PY=python)
@@ -8,7 +8,12 @@ where py >nul 2>nul && (set PY=py -3) || (set PY=python)
 .venv\Scripts\python -m pip install -q --upgrade pip
 .venv\Scripts\pip install -q -r requirements.txt
 if not exist data mkdir data
-.venv\Scripts\python -m lab.setup
+if not exist data\us mkdir data\us
 echo.
-echo Installed. Start it any time with run.bat
+echo Downloading and backtesting India (NSE) then United States (S&P 500). This takes 20-45 minutes.
+echo Keep this window open.
+echo.
+.venv\Scripts\python -m lab.setup --all
+echo.
+echo Installed. Start any time with run.bat — use the Market dropdown for India or US.
 pause

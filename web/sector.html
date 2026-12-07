@@ -96,14 +96,26 @@ table.ag td{padding:2px 4px;text-align:right;font-family:"JetBrains Mono";font-s
 .btitle{font-size:12.5px;font-weight:700}.btitle small{font-weight:500;color:var(--muted);margin-left:8px}
 .pin{cursor:pointer}.pin circle{transition:r .15s}.pin:hover circle{r:8}
 .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;z-index:8;background:rgba(255,255,255,.6)}
+.loading.view-load{position:relative;inset:auto;min-height:clamp(280px,50vh,540px);width:100%;background:#f8fafc;border-radius:0}
+.stock-miss{padding:48px 16px 24px;text-align:center;line-height:1.55}
+.stock-miss p{margin:0 0 12px;color:var(--ink2);font-size:13px}
+.stock-miss .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.stock-miss .btn{width:auto;min-width:140px;margin:0}
+.stock-miss .mbtn{padding:8px 12px;font-size:12px}
+#view.view-auto{height:auto!important;min-height:240px;overflow:visible}
 .foot{color:var(--muted);font-size:10.5px;text-align:center;padding:0 0 14px}
 /* chart modal */
-#modal{position:fixed;inset:0;background:rgba(18,24,38,.45);display:none;z-index:60;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(2px)}
-#modal .box{background:#fff;border-radius:14px;width:min(1260px,100%);max-height:94vh;overflow:auto;padding:14px 16px;animation:fin .3s ease}
+#modal{position:fixed;inset:0;background:rgba(18,24,38,.45);display:none;z-index:2147483000;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(2px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#modal .box{background:#fff;border-radius:14px;width:min(1260px,100%);max-height:94vh;overflow:auto;padding:14px 16px;animation:fin .3s ease;box-sizing:border-box}
 .mbtn{font:600 11.5px Inter;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer}.mbtn.on{background:#e6edf8;border-color:var(--blue);color:var(--blue)}
-.mg{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;margin-top:8px}
-#mcw{position:relative;height:470px;border:1px solid var(--line);border-radius:8px;overflow:hidden}#mc{position:absolute;inset:0}#mo{position:absolute;inset:0;pointer-events:none;z-index:3}
+.modal-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.mg{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,300px);grid-template-areas:"chart data" "report data";gap:12px;margin-top:8px;align-items:start}
+.mg-chart{grid-area:chart;min-width:0}
+.mg-data{grid-area:data;min-width:0;max-height:min(72vh,660px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.mg-rpt{grid-area:report;min-width:0}
+#mcw{position:relative;height:470px;border:1px solid var(--line);border-radius:8px;overflow:hidden;max-width:100%}#mc{position:absolute;inset:0}#mo{position:absolute;inset:0;pointer-events:none;z-index:3}
 .lv h4{margin:10px 0 3px;font-size:10.5px;color:var(--muted);letter-spacing:.6px}.lv div{font-size:12px;margin:1px 0}
+#mlv{word-break:break-word}
 .evs{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.evs span{font-size:11px;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:4px;padding:1px 6px}
 
 .tctl{display:inline-flex;gap:6px;margin-left:10px}.tctl select{font:600 11.5px Inter,sans-serif;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff;color:var(--ink);cursor:pointer;max-width:230px;transition:border-color .15s}.tctl select:hover{border-color:#2563eb}
@@ -177,26 +189,46 @@ table.ag td{padding:2px 4px;text-align:right;font-family:"JetBrains Mono";font-s
   header>div:first-child{flex:1 1 100%}
   .sp{display:none}
   .pill,.seg{font-size:11px}
-  .search{order:10;flex:1 1 100%}
+  .search{order:10;flex:1 1 100%;margin-top:4px}
   .search input{width:100%;box-sizing:border-box}
   #results{left:0;right:0;width:auto}
-  .wrap{padding:0 12px 14px}
-  #view{height:clamp(420px,62vh,690px)}
+  .crumbs{padding:2px 12px 10px}
+  .wrap{padding:0 12px 14px;gap:14px;display:flex;flex-direction:column}
+  .main{overflow:visible;width:100%;min-width:0}
+  #view{display:flex;flex-direction:column;position:relative;height:auto;min-height:clamp(320px,52vh,560px);overflow:visible;background:#f8fafc}
+  #view>svg{flex:0 0 auto;width:100%!important;height:clamp(320px,52vh,520px)!important;min-height:320px;max-height:560px}
+  .vt{position:static;padding:10px 12px 4px;z-index:2;pointer-events:auto}
+  .legend{position:static;padding:8px 12px 12px;margin:0;border-top:1px solid var(--line);background:#fafbfc;line-height:1.45;max-width:none}
+  .fcard{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;margin:0 12px 8px;box-shadow:0 2px 10px rgba(18,24,38,.05)}
+  .peers{position:static!important;left:auto!important;top:auto!important;width:auto!important;padding:0 12px 4px;justify-content:flex-start;gap:6px}
+  .close{top:8px;right:10px}
   #bottom{height:auto;min-height:120px}
-  .side{max-height:none}
-  .replay{position:static;margin:8px 0 0;flex-wrap:wrap}
-  .replay input{width:100%;max-width:100%}
+  .side{max-height:none;margin-top:2px;width:100%}
+  .box3{grid-template-columns:1fr}
+  .replay{position:static;margin:0 12px 8px;width:calc(100% - 24px);flex-wrap:wrap;box-sizing:border-box}
+  .replay input{width:100%;max-width:100%;flex:1 1 100%}
   .row{grid-template-columns:18px 1fr 72px 54px;font-size:12px}
   #modal{padding:0;align-items:flex-end}
-  #modal .box{width:100%;max-height:94vh;border-radius:14px 14px 0 0}
-  .mg{grid-template-columns:1fr}
+  #modal .box{width:100%;max-height:96vh;border-radius:14px 14px 0 0;padding:12px}
+  .mg{grid-template-columns:1fr;grid-template-areas:"chart" "data" "report";gap:10px}
+  .mg-data{max-height:none;overflow:visible}
   #mcw{height:min(340px,42vh)}
-  .tctl{flex-wrap:wrap;margin:8px 0 0;width:100%}
+  .modal-bar{flex-direction:column;align-items:stretch}
+  .modal-bar .tctl{margin:0;width:100%}
+  .tctl{flex-wrap:wrap;width:100%}
+  .tctl select{max-width:none;flex:1 1 calc(50% - 4px);min-width:0}
+  #mtfs,#mlay{display:flex;flex-wrap:wrap;gap:5px}
+  #tpanel .ts{grid-template-columns:repeat(2,1fr)}
+  .evs{max-height:88px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+  .evs span{font-size:10px}
 }
 @media (max-width:560px){
-  .fcard{display:none}
-  .legend{font-size:10px;max-width:calc(100% - 28px)}
-  .peers{left:12px!important;width:calc(100% - 24px)!important}
+  .legend{font-size:10px}
+  .vt b{font-size:13px}
+  #view>svg{min-height:300px;height:min(48vh,460px)!important}
+  .fcard{margin:0 10px 8px;padding:8px 10px;font-size:11.5px}
+  .peer{font-size:10px;padding:4px 6px}
+  header h1{font-size:18px}
 }
 </style>
 </head>
@@ -218,8 +250,12 @@ table.ag td{padding:2px 4px;text-align:right;font-family:"JetBrains Mono";font-s
 <div class="tipc" id="tip"></div>
 <div id="modal"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800" id="mname"></div><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button class="close" style="position:static" id="mx">✕</button></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span id="mtfs"></span><span style="width:10px"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" title="Whose trades are drawn"></select><select id="texit" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
-  <div class="mg"><div><div id="mcw"><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div><div id="rpt"></div></div><div class="lv"><div id="tpanel"></div><div id="mlv"></div></div></div>
+  <div class="modal-bar"><span id="mtfs"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" title="Whose trades are drawn"></select><select id="texit" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
+  <div class="mg">
+    <div class="mg-chart"><div id="mcw"><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div></div>
+    <div class="mg-data lv"><div id="tpanel"></div><div id="mlv"></div></div>
+    <div class="mg-rpt"><div id="rpt"></div></div>
+  </div>
   <div class="muted" style="font-size:11px;margin-top:8px">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle updates live every 3 seconds</div>
 </div></div>
 <script>
@@ -235,9 +271,41 @@ const benchLbl = () => ST.bench || PROF.benchmark;
 const mcapFmt = v => v == null ? "–" : MARKET === "us" ? "$" + fmtN(v / 1e9, {maximumFractionDigits: 1}) + "B" : "₹" + Math.round(v / 1e7).toLocaleString("en-IN") + " cr";
 const RL = {today: "Today", w1: "1 week", m1: "1 month", m3: "3 months"};
 const IST = d => fmtD(d, {day: "numeric"});
-$("livep").innerHTML = `<span class="dot"></span>${PROF.livePill}`;
+const MARKET_LIVE = new Set(["open", "pre-market", "after-hours"]);
+function marketLiveLabel(m) {
+  if (m === "open") return "LIVE";
+  if (m === "pre-market") return "PRE-MARKET";
+  if (m === "after-hours") return "AFTER HOURS";
+  return `MARKET ${String(m || "closed").toUpperCase()}`;
+}
+function setLivePill(market, timeIso) {
+  const t = timeIso ? new Date(timeIso).toLocaleTimeString("en-GB", {timeZone: TZ}) : "";
+  const live = MARKET_LIVE.has(market);
+  $("livep").innerHTML = `${live ? '<span class="dot"></span>' : '<span class="dot" style="background:#9aa3b2;animation:none"></span>'}${live ? PROF.livePill : marketLiveLabel(market)}${t ? " · " + t : ""}`;
+}
+setLivePill("closed");
 $("footnote").textContent = PROF.foot;
 let ST = {view: "horizon", range: "today", sector: null, stock: null, bench: PROF.benchmark}, DATA = null, AT = null, PLAY = null, SEEN = {};
+function viewChartSize(v) {
+  const hostW = document.getElementById("sector-host")?.clientWidth || 0;
+  const vw = (v && v.clientWidth) || hostW || innerWidth - 40;
+  const W = Math.max(280, vw - (matchMedia("(max-width:900px)").matches ? 24 : 0));
+  const narrow = matchMedia("(max-width:900px)").matches;
+  const H = narrow ? Math.round(Math.min(540, Math.max(320, innerHeight * 0.48))) : Math.max(400, (v && v.clientHeight) || 690);
+  return {W, H, narrow};
+}
+function applyChartSvgH(svg, v) {
+  if (!svg) return;
+  const {H, narrow} = viewChartSize(v || svg.parentElement);
+  svg.style.height = narrow ? H + "px" : "";
+}
+let _rz;
+addEventListener("resize", () => { clearTimeout(_rz); _rz = setTimeout(() => {
+  if (!DATA) return;
+  if (ST.view === "horizon") drawHorizon();
+  else if (ST.view === "sector") sector(false);
+  else if (ST.view === "stock") stock(false);
+}, 220); });
 
 // ---------- routing: #/ , #/sector/Energy , #/stock/RELIANCE ----------
 function go(view, arg) {
@@ -267,20 +335,69 @@ $("results").onclick = e => { const d = e.target.closest("div"); if (!d) return;
 document.addEventListener("click", e => { if (!e.target.closest(".search")) $("results").style.display = "none"; });
 
 // ---------- loading ----------
+function viewLoading(msg) {
+  $("view").innerHTML = `<div class="loading view-load">${esc(msg)}</div>`;
+}
 async function load(fresh) {
-  if (fresh) $("view").insertAdjacentHTML("beforeend", '<div class="loading" id="ld">Loading…</div>');
+  if (fresh && !$("view").querySelector("svg,.stock-miss,.view-load")) viewLoading("Loading…");
   try {
     const st = await (await fetch(api("/api/status"))).json();
-    if (!st.ready) { $("view").innerHTML = `<div class="loading">Preparing the map (${esc(st.market_label || "")}): ${esc(st.progress || "starting")}…</div>`; setTimeout(() => load(true), 4000); return; }
+    if (!st.ready) { viewLoading(`Preparing the map (${st.market_label || ""}): ${st.progress || "starting"}…`); setTimeout(() => load(true), 4000); return; }
     ST.bench = st.benchmark || ST.bench || PROF.benchmark;
+    if (st.market) setLivePill(st.market, st.time);
     const url = ST.view === "horizon" ? `/api/horizon?range=${ST.range}` : ST.view === "sector" ? `/api/sector?name=${encodeURIComponent(ST.sector)}&range=${ST.range}` : `/api/stock?sym=${encodeURIComponent(ST.stock)}`;
     const d = await (await fetch(api(url))).json();
     if (d.error) throw new Error(d.error);
     DATA = d;
+    $("view")?.classList.remove("view-auto");
     crumbs();
+    if (ST.view === "stock" && d.missing) { stockMissing(d); return; }
+    if (ST.view === "stock" && d.loading_stock) { stockLoading(d); return; }
     if (ST.view === "horizon") horizon(fresh); else if (ST.view === "sector") sector(fresh); else stock(fresh);
+    scheduleChartLayout();
     flash();
-  } catch (e) { $("view").innerHTML = `<div class="loading">Could not load (${esc(e.message)}). Retrying…</div>`; }
+  } catch (e) { viewLoading(`Could not load (${e.message}). Retrying…`); }
+}
+function scheduleChartLayout() {
+  requestAnimationFrame(() => {
+    if (!DATA) return;
+    if (ST.view === "horizon") drawHorizon();
+    else if (ST.view === "sector") applyChartSvgH($("ssvg"), $("view"));
+    else if (ST.view === "stock") applyChartSvgH($("stsvg"), $("view"));
+  });
+}
+function switchMarket(mid) {
+  const m = document.getElementById("market");
+  if (!m) return;
+  m.value = mid;
+  localStorage.setItem("ml_market", mid);
+  location.hash = "#/";
+  location.reload();
+}
+function stockMissing(d) {
+  const v = $("view");
+  v.classList.add("view-auto");
+  v.innerHTML = `<div class="stock-miss">
+      <p><b style="font-size:17px">${esc(d.sym)}</b> · <span class="muted">not in this market</span></p>
+      <p>${esc(d.message || "This symbol is not in the current market universe.")}</p>
+      <p class="muted" style="font-size:12px;max-width:420px;margin:0 auto 12px">Switch market or open a symbol from the current universe.</p>
+      <div class="acts">
+        <button class="btn" onclick="go('stock','${esc(d.default_sym || PROF.defaultSym)}')">Open ${esc(d.default_sym || PROF.defaultSym)}</button>
+        <button class="mbtn" onclick="switchMarket('${esc(d.other_market)}')">Switch to ${esc(d.other_label)}</button>
+        <button class="mbtn" onclick="go('horizon')">All sectors</button>
+      </div></div>`;
+  $("bottom").innerHTML = "";
+  $("side").innerHTML = `<h3>What you can do</h3>
+    <div class="muted" style="font-size:12.5px;line-height:1.55">Use the buttons in the card above, or search for a ${esc(PROF.stockCountLabel || "listed")} symbol.</div>`;
+}
+function stockLoading(d) {
+  const r = d.row || {};
+  $("view").classList.add("view-auto");
+  $("view").innerHTML = `<div class="loading" style="position:static;min-height:280px;flex-direction:column;gap:8px;background:#fff"><div>${esc(d.message || "Loading…")}</div><div class="muted" style="font-size:12px">Try again in a minute, or open another stock from the sector map.</div></div>`;
+  $("side").innerHTML = `<div class="scard"><b>${esc(d.sym)}</b><div class="muted" style="margin-top:6px;font-size:12px">${esc(r.name || d.sym)} · history still building</div>
+    <button class="btn" style="margin-top:10px" onclick="go('horizon')">Back to sector map</button></div>`;
+  $("bottom").innerHTML = "";
+  setTimeout(() => load(true), 8000);
 }
 function crumbs() {
   const c = ['<a onclick="go(\'horizon\')">All sectors</a>'];
@@ -322,7 +439,9 @@ function horizon(fresh) {
 }
 function drawHorizon() {
   const svg = $("hsvg"); if (!svg) return;
-  const W = svg.clientWidth, H = svg.clientHeight, {secs, nv} = hValues();
+  applyChartSvgH(svg, $("view"));
+  const sz = viewChartSize($("view"));
+  const W = svg.clientWidth || sz.W, H = svg.clientHeight || sz.H, {secs, nv} = hValues();
   const L = 70, R = W - 24, T = 70, B = H - 70;
   const vals = secs.map(s => s.v).concat([nv || 0, 0]);
   const lo = Math.min(...vals) - .6, hi = Math.max(...vals) + .8;
@@ -448,11 +567,12 @@ function hBottom() { const b = benchLbl(); lineChart("bottom", `${b} and the lat
 // ================= SECTOR =================
 function sector(fresh) {
   const d = DATA, v = $("view");
-  const W = v.clientWidth, H = v.clientHeight, cx = W * .52, cy = H * .5;
+  const sz = viewChartSize(v);
+  const W = sz.W, H = sz.H, cx = W * .52, cy = H * .5;
   const groups = d.groups, n = groups.length;
   const angles = n === 1 ? [-90] : groups.map((_, i) => -125 + i * (360 / n));
   const RG = Math.min(W * .21, H * .25);
-  const hasCards = d.news.length > 0, minX = hasCards ? 285 : 30;
+  const hasCards = d.news.length > 0, minX = sz.narrow ? 30 : (hasCards ? 285 : 30);
   let svg = `<defs><radialGradient id="halo"><stop offset="0" stop-color="${d.ix.pct >= 0 ? "#22a05a" : "#dc3f54"}" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
     <circle cx="${cx}" cy="${cy}" r="${RG * 1.5}" fill="url(#halo)"/>`;
   [.55, .9, 1.25].forEach(k => svg += `<circle cx="${cx}" cy="${cy}" r="${RG * k}" fill="none" stroke="#00000009"/>`);
@@ -512,6 +632,7 @@ function sector(fresh) {
     ${news.length ? `<div class="fcard" style="left:14px;top:60px;width:250px"><h4>✦ News &amp; results</h4>${card(news)}</div>` : ""}
     ${pol.length ? `<div class="fcard" style="left:14px;bottom:44px;width:250px"><h4 style="color:var(--gold)">⚖ Government &amp; policy</h4>${card(pol)}</div>` : ""}
     <div class="legend"><i style="background:var(--up)"></i>Up <i style="background:var(--down)"></i>Down &nbsp; Bigger dot = bigger move today &nbsp; ◯ Solid ring = above its 50-day average &nbsp; ◌ Dashed = below &nbsp; Moving dots = more shares traded than normal</div>`;
+  applyChartSvgH(v.querySelector("#ssvg"), v);
   const all = Object.fromEntries(groups.flatMap(g => g.stocks).map(s => [s.sym, s]));
   v.querySelectorAll(".node[data-sym]").forEach(n => {
     n.onclick = () => go("stock", n.dataset.sym);
@@ -546,7 +667,9 @@ function sSide() {
 
 // ================= STOCK =================
 function stock(fresh) {
-  const d = DATA, r = d.row, v = $("view"), W = v.clientWidth, H = v.clientHeight;
+  const d = DATA, r = d.row, v = $("view");
+  const sz = viewChartSize(v);
+  const W = sz.W, H = sz.H;
   const cx = W * .5, cy = H * .3, up = (r.pct || 0) >= 0, c = up ? "#22a05a" : "#dc3f54";
   const below = r.high52 && r.ltp ? (1 - r.ltp / r.high52) * 100 : null;
   const peers = d.peers.filter(p => p.sym !== d.sym);
@@ -579,6 +702,7 @@ function stock(fresh) {
     <div class="fcard" style="right:14px;top:250px;width:250px"><h4>Delivery % <small>taken home · today</small></h4><b style="font-size:22px">${d.delivery != null ? d.delivery.toFixed(1) + "%" : "–"}</b><div class="muted" style="font-size:11px">of today's traded shares were taken delivery of</div><div class="mini"><i style="display:block;height:100%;width:${d.delivery || 0}%;background:#2563eb"></i></div></div>
     <div class="fcard" style="right:14px;top:380px;width:250px"><h4>Shares traded <small>today</small></h4><b style="font-size:22px">${d.volume.ratio != null ? d.volume.ratio.toFixed(2) + "×" : "–"}</b><div class="muted" style="font-size:11px">its 60-day normal</div>
       <div class="mini" style="height:8px"><i style="display:block;height:100%;width:${Math.min(100, (d.volume.ratio || 0) / 3 * 100)}%;background:linear-gradient(90deg,#22a05a,#2563eb)"></i></div><div class="muted" style="font-size:10px;display:flex;justify-content:space-around"><span>1×</span><span>2×</span><span>3×</span></div></div>`;
+  applyChartSvgH(v.querySelector("#stsvg"), v);
   const star = JSON.parse(localStorage.getItem("sm_watch") || "[]").includes(d.sym);
   $("side").innerHTML = `<div class="scard"><b style="font-size:19px">${esc(d.sym)}</b><div class="muted" style="font-size:12px">${esc(d.cls.basic || "")} · ${esc(d.sector ? d.sector.name : "")}${d.sector ? ` · ${PROF.exchangeTag}` : ""}</div>
       <div style="margin-top:6px"><b style="font-size:18px" class="mono" data-k="sr:${esc(d.sym)}" data-v="${r.ltp}">${rs(r.ltp)}</b> <b class="${cls(r.pct)}">${pc(r.pct)} today</b></div>
@@ -606,7 +730,7 @@ async function tick() {
   try {
     const syms = onScreen();
     const t = await (await fetch(api("/api/tick?syms=" + encodeURIComponent(syms.join(","))))).json();
-    $("livep").innerHTML = t.market === "open" ? `<span class="dot"></span>${PROF.livePill} · ${new Date(t.time).toLocaleTimeString("en-GB", {timeZone: TZ})}` : `<span class="dot" style="background:#9aa3b2;animation:none"></span>Market ${esc(t.market)}`;
+    setLivePill(t.market, t.time);
     if (ST.view === "horizon" && ST.range === "today" && AT == null && !PLAY) {
       DATA.sectors.forEach(s => { const x = t.sectors[s.name]; if (x && x.v != null) s.v = x.v; });
       if (t.nifty.v != null) DATA.nifty.v = t.nifty.v;
@@ -626,7 +750,7 @@ async function tick() {
 }
 setInterval(tick, 1000);      // prices come from the live feed on the server: poll every second
 setInterval(() => { if (!PLAY && AT == null && $("modal").style.display !== "flex") load(false); }, 30000);
-new ResizeObserver(() => { if (DATA && ST.view === "horizon") drawHorizon(); }).observe($("view"));
+new ResizeObserver(() => { if (!DATA) return; scheduleChartLayout(); if (ST.view === "horizon") drawHorizon(); }).observe($("view"));
 route();
 
 // ---------- chart pop-up ----------
@@ -642,7 +766,9 @@ function mbar() {
 $("mtfs").onclick = e => { if (e.target.dataset.tf) { MTF = e.target.dataset.tf; mload(); } };
 $("mlay").onclick = e => { const k = e.target.dataset.l; if (k) { LAY[k] = !LAY[k]; mbar(); mlayers(); if (k === "trades") tload(); } };
 async function mload() {
-  mbar(); $("mname").textContent = MSYM; $("msub").textContent = DATA && DATA.cls ? `${DATA.cls.basic || ""} · ${DATA.sector ? DATA.sector.name : ""}` : "";
+  mbar();
+  $("mname").textContent = isIdx(MSYM) ? idxTitle(MSYM) : MSYM;
+  $("msub").textContent = isIdx(MSYM) ? "INDEX" : (DATA && DATA.cls ? `${DATA.cls.basic || ""} · ${DATA.sector ? DATA.sector.name : ""}` : "");
   $("mlv").innerHTML = '<div class="muted">Loading…</div>';
   const d = await (await fetch(api(`/api/chart?sym=${encodeURIComponent(MSYM)}&tf=${MTF}`))).json();
   if (d.error) { $("mlv").innerHTML = `<div class="down">${esc(d.error)}</div>`; return; }
@@ -656,7 +782,8 @@ async function mload() {
     new ResizeObserver(() => MC.applyOptions({width: $("mc").clientWidth, height: $("mc").clientHeight})).observe($("mc"));
     requestAnimationFrame(mover);
   }
-  TR = null; SMK = []; MS.setMarkers([]);
+  TR = LAY.trades ? {sym: MSYM, _loading: true} : null; SMK = []; MS.setMarkers([]);
+  if (LAY.trades) tpanel();
   MS.setData(d.candles.map(({volume, ...c}) => c));
   MS.priceScale().applyOptions({autoScale: true}); MC.priceScale("right").applyOptions({autoScale: true});
   const n = d.candles.length; MC.timeScale().setVisibleLogicalRange({from: Math.max(0, n - ({"1m": 220, "5m": 150, "15m": 130, "60m": 120, "1d": 200}[MTF])), to: n + 6});
@@ -710,6 +837,11 @@ function mlevels() {
 // ---------- trades on the chart: the swing system on stocks, the intraday system on Nifty / indices ----------
 const IDX = new Set(MARKET === "us" ? ["SPX", "NASDAQ", "DOW"] : ["NIFTY", "BANKNIFTY", "SENSEX", "FINNIFTY", "MIDCPNIFTY"]);
 const IX_LABEL = MARKET === "us" ? "INDEX INTRADAY" : "NIFTY INTRADAY";
+const IX_NAMES = MARKET === "us" ? {SPX: "S&P 500", NASDAQ: "NASDAQ", DOW: "DOW"} : {NIFTY: "NIFTY", BANKNIFTY: "BANKNIFTY", SENSEX: "SENSEX"};
+const IX_ORB_OPT = MARKET === "us" ? "★ Index intraday · ORB" : "★ Nifty intraday · Index ORB";
+const EOD_EXIT = MARKET === "us" ? "Hold to 16:00 ET" : "Hold to 15:15";
+const LAB_DISCLAIMER = "Intraday overlays replay rule-based entries on historical bars (Yahoo). Educational only — not live orders or advice.";
+const idxTitle = sym => (IX_NAMES[sym] ? `${IX_NAMES[sym]} INDEX` : sym);
 const money = v => CUR + Number(v).toFixed(2);
 const isIdx = s => IDX.has(s) || String(s || "").startsWith("^");
 let SLIST = null, SEXITS = {}, TLIST = null, TR = null, TSTRAT = "candidate", TEXIT = "", TH = null, TT0 = 0, SMK = [], TSEQ = 0;
@@ -734,28 +866,45 @@ async function tload() {
   tscale(); tbtn(LAY.trades);
   if (!LAY.trades) { TSEQ++; TR = null; tpanel(); tmarks(); return; }
   const seq = ++TSEQ, sym = MSYM, tf = MTF, idx = isIdx(sym);
+  TR = {sym, _loading: true};
+  tpanel();
   try {
-    if (idx && !TLIST) TLIST = (await (await fetch(api("/api/lab/summary"))).json()).list || [];
-    if (!idx && !SLIST) { const s = await (await fetch(api("/api/lab/swing"))).json(); SLIST = s.list || []; SEXITS = s.exits || {}; }
+    const [sum, sw] = await Promise.all([
+      idx && !TLIST ? fetch(api("/api/lab/summary")).then(r => r.json()) : Promise.resolve(null),
+      !idx && !SLIST ? fetch(api("/api/lab/swing")).then(r => r.json()) : Promise.resolve(null),
+    ]);
+    if (sum?.list) TLIST = sum.list;
+    if (sw) { SLIST = sw.list || []; SEXITS = sw.exits || {}; }
     const list = (idx ? TLIST : SLIST) || [];
     if (TSTRAT !== "candidate" && !list.includes(TSTRAT)) TSTRAT = "candidate";
     if (TEXIT && !(idx ? ["rr15", "rr2", "rr3", "trail", "eod"].includes(TEXIT) : SEXITS[TEXIT])) TEXIT = "";
     tsel(idx);
     const q = new URLSearchParams({sym, tf, strat: TSTRAT === "candidate" ? "" : TSTRAT, exit: TEXIT});
-    const r = await (await fetch(api("/api/lab/trades?" + q))).json();
-    if (seq !== TSEQ || sym !== MSYM) return;            // a newer chart was opened meanwhile
+    const r = await (await fetch(api("/api/lab/trades?" + q), {signal: AbortSignal.timeout(90000)})).json();
+    if (seq !== TSEQ || sym !== MSYM) return;
+    r.sym = r.sym || sym;
+    r.trades = r.trades || [];
     if (!TR || TR.sym !== r.sym || TR.strat !== r.strat || TR.exit !== r.exit) TT0 = performance.now();
     TR = r;
-  } catch (e) { if (seq === TSEQ) TR = {trades: [], note: "Strategy lab is not answering."}; }
-  tpanel(); tmarks();
-  // room on the right so a triggered / open trade's risk:reward box is not squeezed against the price axis
-  if (MC) MC.timeScale().applyOptions({rightOffset: LAY.trades && TR && (TR.trades || []).some(t => t.status !== "CLOSED") ? 18 : 6});
+    if (TR.note && /loading|retry|yahoo/i.test(TR.note) && !(TR.trades || []).length) {
+      setTimeout(() => { if (seq === TSEQ && sym === MSYM && LAY.trades) tload(); }, 3500);
+    }
+  } catch (e) {
+    if (seq === TSEQ && sym === MSYM) {
+      TR = {sym, trades: [], note: e?.name === "TimeoutError" ? "Trades request timed out — try again." : "Strategy lab is not answering."};
+    }
+  } finally {
+    if (seq === TSEQ && sym === MSYM) {
+      tpanel(); tmarks();
+      if (MC) MC.timeScale().applyOptions({rightOffset: LAY.trades && TR && (TR.trades || []).some(t => t.status !== "CLOSED") ? 18 : 6});
+    }
+  }
 }
 function tsel(idx) {
   const list = (idx ? TLIST : SLIST) || [];
-  $("tstrat").innerHTML = (idx ? `<option value="candidate">★ Nifty intraday · Index ORB</option>` : `<option value="candidate">★ Swing system · VCP</option>`) +
+  $("tstrat").innerHTML = (idx ? `<option value="candidate">${IX_ORB_OPT}</option>` : `<option value="candidate">★ Swing system · VCP</option>`) +
     list.map(s => `<option value="${esc(s)}">${idx ? "Intraday · " : "Swing · "}${esc(s)}</option>`).join("");
-  $("texit").innerHTML = '<option value="">Default exit</option>' + (idx ? [["rr15", "Target 1.5R"], ["rr2", "Target 2R"], ["rr3", "Target 3R"], ["trail", "Trailing stop"], ["eod", "Hold to 15:15"]] : Object.entries(SEXITS))
+  $("texit").innerHTML = '<option value="">Default exit</option>' + (idx ? [["rr15", "Target 1.5R"], ["rr2", "Target 2R"], ["rr3", "Target 3R"], ["trail", "Trailing stop"], ["eod", EOD_EXIT]] : Object.entries(SEXITS))
     .map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("");
   $("tstrat").value = TSTRAT; $("texit").value = TEXIT;
 }
@@ -828,7 +977,7 @@ function rrbar(entry, stop, target) {
 function tstate(st) {
   if (!st) return "";
   const ok = (b, t) => `<span class="${b ? "up" : "down"}">${b ? "✓" : "✗"} ${t}</span>`;
-  const mk = st.mkt_up ? '<span class="up">Market filter ON</span>' : '<span class="down">Market filter OFF (Nifty under 200-DMA): wait</span>';
+  const mk = st.mkt_up ? '<span class="up">Market filter ON</span>' : `<span class="down">Market filter OFF (${BSHORT} under 200-DMA): wait</span>`;
   if (st.state === "FORMING") return `<div class="st forming"><b>SETUP READY · waiting for the trigger</b><div>Buy above <b>${money(st.trigger)}</b> (${st.dist_pct}% away) on volume ≥ 1.3× average</div>
     <div>Stop ${money(st.stop)} · Target ${money(st.target)}</div>${rrbar(st.trigger, st.stop, st.target)}<div style="margin-top:3px">${mk}</div></div>`;
   if (st.state === "SIGNAL") return `<div class="st sig"><b>TRIGGERED at the last close · buy at the next open</b><div>~${money(st.p_in)} · Stop ${money(st.stop)} · Target ${money(st.target)}</div>${rrbar(st.p_in, st.stop, st.target)}<div style="margin-top:3px">${mk}</div></div>`;
@@ -843,18 +992,23 @@ function tpanel() {
     el.querySelector(".ton").onclick = () => { LAY.trades = true; tload(); };
     return;
   }
-  if (!TR || TR.sym !== MSYM) { el.innerHTML = '<div class="tt"><span>TRADES</span></div><div class="muted" style="font-size:11px;margin-top:4px">Loading…</div>'; return; }
-  const head = `<div class="tt"><span>${TR.swing ? "SWING SYSTEM" : IX_LABEL}</span><span>${TR.cost_pct ? "after " + TR.cost_pct + "% costs" : ""}</span></div>`;
-  if (TR.note || TR.error) { el.innerHTML = head + `<div class="muted" style="font-size:11px;margin-top:4px">${esc(TR.note || TR.error)}</div>`; return; }
-  const s = TR.summary || {}, list = TR.trades.map((t, i) => [t, i]).reverse();
+  if (!TR || TR.sym !== MSYM || TR._loading) { el.innerHTML = `<div class="tt"><span>${isIdx(MSYM) ? IX_LABEL : "TRADES"}</span></div><div class="muted" style="font-size:11px;margin-top:4px">Loading…</div>`; return; }
+  const tradeLbl = TR.swing || !isIdx(MSYM) ? "SWING SYSTEM" : IX_LABEL;
+  const head = `<div class="tt"><span>${tradeLbl}</span><span>${TR.cost_pct ? "after " + TR.cost_pct + "% costs" : ""}</span></div>`;
+  if (TR.note || TR.error) {
+    el.innerHTML = head + `<div class="muted" style="font-size:11px;margin-top:4px">${esc(TR.note || TR.error)}</div><div class="warn" style="margin-top:6px">${LAB_DISCLAIMER}</div>`;
+    return;
+  }
+  const s = TR.summary || {}, list = (TR.trades || []).map((t, i) => [t, i]).reverse();
   const tm = t => new Date(t * 1000).toLocaleString(LOCALE, TR.swing ? {timeZone: TZ, day: "2-digit", month: "short", year: "2-digit"} : {timeZone: TZ, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"});
   const hold = TR.days_held && TR.days_held.length ? Math.round(TR.days_held.reduce((a, b) => a + b, 0) / TR.days_held.length) : null;
-  el.innerHTML = head + `<div class="tn">${TR.candidate ? "★ " : ""}${esc(TR.strat)} <span class="muted">· ${TR.swing ? "exit " + esc(TR.exit_name) : ({rr15: "target 1.5R", rr2: "target 2R", rr3: "target 3R", trail: "trailing stop", eod: "hold to 15:15"})[TR.exit]}</span></div>
+  const exitLbl = {rr15: "target 1.5R", rr2: "target 2R", rr3: "target 3R", trail: "trailing stop", eod: EOD_EXIT.toLowerCase()};
+  el.innerHTML = head + `<div class="tn">${TR.candidate ? "★ " : ""}${esc(TR.strat)} <span class="muted">· ${TR.swing ? "exit " + esc(TR.exit_name) : (exitLbl[TR.exit] || "default exit")}</span></div>
     ${TR.swing ? tstate(TR.state) : ""}
     <div class="ts"><div>Trades<b>${s.n || 0}</b></div><div>Win rate<b>${s.win != null ? s.win + "%" : "–"}</b></div><div>Net<b class="${(s.totR || 0) >= 0 ? "up" : "down"}">${(s.totR || 0) > 0 ? "+" : ""}${s.totR || 0}R</b></div>
       ${TR.swing ? `<div>Sum of trades<b class="${(s.pct || 0) >= 0 ? "up" : "down"}">${(s.pct || 0) > 0 ? "+" : ""}${s.pct || 0}%</b></div><div>Avg / trade<b class="${(s.avgR || 0) >= 0 ? "up" : "down"}">${s.avgR != null ? (s.avgR > 0 ? "+" : "") + s.avgR + "R" : "–"}</b></div><div>Avg hold<b>${hold != null ? hold + "d" : "–"}</b></div>` : ""}</div>
     <div class="tl">${list.map(([t, i]) => `<div class="tr ${t.status !== "CLOSED" ? "live" : ""}" data-i="${i}"><span>${tm(t.t_in)} <b class="${t.side > 0 ? "up" : "down"}">${t.side > 0 ? "LONG" : "SHORT"}</b></span><span>${t.status === "CLOSED" ? `${t.p_in} → ${t.p_out} <b class="${t.R > 0 ? "up" : "down"}">${t.R > 0 ? "+" : ""}${t.R}R${t.pct != null ? ` ${t.pct > 0 ? "+" : ""}${t.pct}%` : ""}</b>` : `<b style="color:#2563eb">${t.status}</b> ${t.p_in} · SL ${t.stop}`}</span></div>`).join("") || '<div class="muted" style="font-size:11px;margin:4px 0">No trades for this strategy in the history.</div>'}</div>
-    ${TR.swing ? `<div class="warn" style="background:#e8f6ee;color:#17603a">Backtest of fixed rules on your own data, after delivery costs. Past results do not predict future returns. Not a recommendation: decide for yourself.</div>` : `<div class="warn">Nifty intraday: paper trading only. It was about break-even over 3 years after costs.</div>`}`;
+    ${TR.swing ? `<div class="warn" style="background:#e8f6ee;color:#17603a">Backtest of fixed rules on your own data, after delivery costs. Past results do not predict future returns. Not a recommendation: decide for yourself.</div>` : `<div class="warn">${LAB_DISCLAIMER}</div>`}`;
   el.querySelectorAll(".tr").forEach(r => {
     const t = TR.trades[+r.dataset.i];
     if (MD && MD.candles.length && t.t_in < MD.candles[0].time) { r.style.opacity = .55; r.title = "Older than this chart's history"; }
@@ -872,12 +1026,11 @@ async function rload() {
   if (!MSYM || isIdx(MSYM)) { el.innerHTML = ""; RPT = null; return; }
   if (RPT && RPT.sym === MSYM) return;
   const seq = ++RSEQ, sym = MSYM;
-  if (MARKET === "us") { el.innerHTML = `<div class="rp"><div class="muted">Research notes are not available for US stocks yet. Use the chart, sector map, and swing layers on this page.</div></div>`; return; }
-  el.innerHTML = `<div class="rp"><div class="rp-load"><span class="rp-spin"></span>Building the research note for <b>${esc(sym)}</b> from NSE filings… (first time takes up to 20 s)</div></div>`;
+  el.innerHTML = `<div class="rp"><div class="rp-load"><span class="rp-spin"></span>Building the research note for <b>${esc(sym)}</b>${MARKET === "us" ? " from Yahoo…" : " from NSE filings…"} (first time takes up to 20 s)</div></div>`;
   try {
     const r = await (await fetch(api("/api/research?sym=" + encodeURIComponent(sym)))).json();
     if (seq !== RSEQ || sym !== MSYM) return;
-    if (r.error) { el.innerHTML = ""; return; }
+    if (r.error) { el.innerHTML = `<div class="rp"><div class="muted">${esc(r.error)}</div></div>`; return; }
     RPT = r; rdraw();
   } catch (e) { if (seq === RSEQ) el.innerHTML = '<div class="rp"><div class="muted">Research note unavailable right now.</div></div>'; }
 }
@@ -889,18 +1042,24 @@ function ring(score, grade) {
     <text x="42" y="58" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6b7385" font-family="Inter">OUT OF 100</text></svg>
     <div class="rp-grade" style="color:${col}">${esc(grade || "")}</div>`;
 }
-function qchart(rs) {
-  if (!rs.length) return '<div class="muted">No quarterly results filed with NSE.</div>';
+function qchart(rs, us) {
+  if (!rs.length) return `<div class="muted">No quarterly results${us ? " from Yahoo" : " filed with NSE"}.</div>`;
   const W = 320, H = 120, n = rs.length, bw = W / n, mx = Math.max(...rs.map(x => x.income || 0), 1), pm = Math.max(...rs.map(x => Math.abs(x.profit || 0)), 1);
-  const bars = rs.map((x, i) => { const h = (x.income || 0) / mx * (H - 38); return `<rect x="${i * bw + bw * .16}" y="${H - 18 - h}" width="${bw * .68}" height="${h}" rx="2" fill="#dbe5f7" class="rp-bar" style="animation-delay:${i * .05}s"><title>${x.label}: income ₹${rf(x.income)} cr</title></rect>`; }).join("");
+  const u = (v) => us ? "$" + rf(v, 0) + "M" : "₹" + rf(v) + " cr";
+  const bars = rs.map((x, i) => { const h = (x.income || 0) / mx * (H - 38); return `<rect x="${i * bw + bw * .16}" y="${H - 18 - h}" width="${bw * .68}" height="${h}" rx="2" fill="#dbe5f7" class="rp-bar" style="animation-delay:${i * .05}s"><title>${x.label}: revenue ${u(x.income)}</title></rect>`; }).join("");
   const pts = rs.map((x, i) => x.profit == null ? null : [i * bw + bw / 2, H - 18 - (x.profit > 0 ? x.profit / pm * (H - 46) : 0) - 4, x]).filter(Boolean);
   const line = pts.length > 1 ? `<polyline points="${pts.map(p => p[0] + "," + p[1]).join(" ")}" fill="none" stroke="#16a34a" stroke-width="2" class="rp-line"/>` : "";
-  const dots = pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${r.profit >= 0 ? "#16a34a" : "#dc2626"}"><title>${r.label}: profit ₹${rf(r.profit)} cr</title></circle>`).join("");
+  const dots = pts.map(([x, y, row]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${row.profit >= 0 ? "#16a34a" : "#dc2626"}"><title>${row.label}: profit ${u(row.profit)}</title></circle>`).join("");
   const labs = rs.map((x, i) => `<text x="${i * bw + bw / 2}" y="${H - 5}" text-anchor="middle" font-size="9" fill="#8a93a6">${x.label}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="rp-q">${bars}${line}${dots}${labs}</svg><div class="rp-leg"><i style="background:#dbe5f7"></i>Income (bars) <i style="background:#16a34a;height:3px"></i>Profit (line) · ₹ crore, from NSE filings</div>`;
+  const leg = us ? "Revenue (bars) · Profit (line) · $ millions, from Yahoo" : "Income (bars) · Profit (line) · ₹ crore, from NSE filings";
+  return `<svg viewBox="0 0 ${W} ${H}" class="rp-q">${bars}${line}${dots}${labs}</svg><div class="rp-leg"><i style="background:#dbe5f7"></i>${leg}</div>`;
 }
 function rdraw() {
-  const r = RPT, el = $("rpt"), t = r.ttm || {}, sec = r.sector_strength || {}, tech = r.tech || {};
+  const r = RPT, el = $("rpt"), t = r.ttm || {}, sec = r.sector_strength || {}, tech = r.tech || {}, rUs = MARKET === "us";
+  const mcapF = v => v == null ? "–" : rUs ? "$" + rf(v, 1) + "B" : "₹" + rf(v) + " cr";
+  const amtF = v => v == null ? "–" : rUs ? "$" + rf(v, 0) + "M" : "₹" + rf(v) + " cr";
+  const bench3m = rUs ? "S&P 500" : "Nifty";
+  const rngCur = rUs ? "$" : "₹";
   const sc = Object.entries(r.scores || {}).filter(([, v]) => v != null);
   const bar = v => `<div class="rp-sb"><i style="width:${v * 10}%;background:${v >= 7 ? "#16a34a" : v >= 5 ? "#d97706" : "#dc2626"}"></i></div>`;
   const lo = r.low52, hi = r.high52, pos = lo && hi && r.ltp ? Math.max(0, Math.min(100, (r.ltp - lo) / (hi - lo) * 100)) : null;
@@ -923,23 +1082,23 @@ function rdraw() {
       ${r.wiki ? `<p class="rp-wiki">${esc(r.wiki.text)} ${r.wiki.url ? `<a href="${esc(r.wiki.url)}" target="_blank" rel="noopener">Wikipedia ↗</a>` : ""}</p>` : ""}</div>
 
     <div class="rp-grid">
-      <div class="rp-card"><div class="h">RESULTS · LAST ${r.results.length} QUARTERS</div>${qchart(r.results)}
-        <div class="rp-kv"><div>12-month income<b>₹${rf(t.income)} cr</b></div><div>12-month profit<b class="${(t.profit || 0) >= 0 ? "up" : "down"}">₹${rf(t.profit)} cr</b></div>
-          <div>Profit on ₹100 sales<b>₹${rf(t.margin, 1)}</b><span>typical ~₹${t.norm}</span></div><div>Income growth<b class="${(t.g_inc || 0) >= 0 ? "up" : "down"}">${rsg(t.g_inc)}%</b><span>vs a year ago</span></div>
+      <div class="rp-card"><div class="h">RESULTS · LAST ${r.results.length} QUARTERS</div>${qchart(r.results, rUs)}
+        <div class="rp-kv"><div>12-month revenue<b>${amtF(t.income)}</b></div><div>12-month profit<b class="${(t.profit || 0) >= 0 ? "up" : "down"}">${amtF(t.profit)}</b></div>
+          <div>Profit margin<b>${rf(t.margin, 1)}%</b><span>typical ~${t.norm}%</span></div><div>Revenue growth<b class="${(t.g_inc || 0) >= 0 ? "up" : "down"}">${rsg(t.g_inc)}%</b><span>vs a year ago</span></div>
           <div>Profit growth<b class="${(t.g_pat || 0) >= 0 ? "up" : "down"}">${rsg(t.g_pat)}%</b><span>vs a year ago</span></div><div>Profitable quarters<b>${t.profit_q} of ${t.n_q}</b></div></div></div>
 
       <div class="rp-card"><div class="h">FINANCES & VALUATION</div>
-        <div class="rp-kv"><div>Market value<b>₹${rf(r.mcap_cr)} cr</b></div><div>Price ÷ yearly profit (P/E)<b>${rf(r.pe, 1)}×</b><span>sector ~${rf(r.sector_pe, 1)}×</span></div>
-          ${r.financial ? `<div>Debt check<b>n/a</b><span>banks & lenders borrow by design</span></div>` : `<div>Debt ÷ own capital<b class="${(r.balance.de ?? 0) < 1 ? "up" : "down"}">${rf(r.balance.de, 2)}×</b><span>last detailed filing ${esc(r.balance.as_of || "–")} · own business</span></div>`}
-          <div>Delivery today<b>${rf(r.delivery, 1)}%</b><span>shares actually taken home</span></div></div>
+        <div class="rp-kv"><div>Market value<b>${mcapF(r.mcap_cr)}</b></div><div>Price ÷ yearly profit (P/E)<b>${rf(r.pe, 1)}×</b><span>sector ~${rf(r.sector_pe, 1)}×</span></div>
+          ${r.financial ? `<div>Debt check<b>n/a</b><span>banks & lenders borrow by design</span></div>` : `<div>Debt ÷ equity<b class="${(r.balance.de ?? 0) < 1 ? "up" : "down"}">${rf(r.balance.de, 2)}×</b><span>${esc(r.balance.as_of || "–")}</span></div>`}
+          ${!rUs ? `<div>Delivery today<b>${rf(r.delivery, 1)}%</b><span>shares actually taken home</span></div>` : ""}</div>
         ${peVs ? `<div class="rp-gl"><span>Cheaper than sector</span><span>Same</span><span>Costlier</span></div><div class="rp-g"><i style="left:${Math.max(2, Math.min(98, (peVs - .4) / 1.6 * 100))}%"></i></div>` : ""}
-        ${pos != null ? `<div class="h" style="margin-top:10px">52-WEEK RANGE</div><div class="rp-rg"><span>₹${rf(lo, 1)}</span><div><i style="left:${pos}%"></i></div><span>₹${rf(hi, 1)}</span></div>` : ""}
-        <div class="rp-kv" style="margin-top:6px"><div>1-year return<b class="${(tech.ret1y || 0) >= 0 ? "up" : "down"}">${rsg(tech.ret1y, 1)}%</b></div><div>vs Nifty (3 months)<b class="${(tech.rs63 || 0) >= 0 ? "up" : "down"}">${rsg(tech.rs63, 1)}</b></div></div></div>
+        ${pos != null ? `<div class="h" style="margin-top:10px">52-WEEK RANGE</div><div class="rp-rg"><span>${rngCur}${rf(lo, rUs ? 2 : 1)}</span><div><i style="left:${pos}%"></i></div><span>${rngCur}${rf(hi, rUs ? 2 : 1)}</span></div>` : ""}
+        <div class="rp-kv" style="margin-top:6px"><div>1-year return<b class="${(tech.ret1y || 0) >= 0 ? "up" : "down"}">${rsg(tech.ret1y, 1)}%</b></div><div>vs ${bench3m} (3 months)<b class="${(tech.rs63 || 0) >= 0 ? "up" : "down"}">${rsg(tech.rs63, 1)}</b></div></div></div>
 
       <div class="rp-card"><div class="h">INDUSTRY · ${esc(r.basic || r.industry || "")}</div>
         <p class="rp-p">${esc(r.what)}</p>
-        <div class="rp-kv"><div>${esc(sec.sector || "Sector")} · 3 months<b class="${(sec.sector_3m || 0) >= 0 ? "up" : "down"}">${rsg(sec.sector_3m, 1)}%</b></div><div>Nifty · 3 months<b class="${(sec.nifty_3m || 0) >= 0 ? "up" : "down"}">${rsg(sec.nifty_3m, 1)}%</b></div></div>
-        ${r.peers.length ? `<table class="rp-t"><tr><th>Peers</th><th>Value ₹ cr</th><th>P/E</th></tr>${r.peers.map(p => `<tr data-s="${esc(p.sym)}"><td><b>${esc(p.sym)}</b> <span class="muted">${esc(p.name)}</span></td><td>${rf(p.mcap_cr)}</td><td>${rf(p.pe, 1)}</td></tr>`).join("")}</table>` : ""}</div>
+        <div class="rp-kv"><div>${esc(sec.sector || "Sector")} · 3 months<b class="${(sec.sector_3m || 0) >= 0 ? "up" : "down"}">${rsg(sec.sector_3m, 1)}%</b></div><div>${bench3m} · 3 months<b class="${(sec.nifty_3m || 0) >= 0 ? "up" : "down"}">${rsg(sec.nifty_3m, 1)}%</b></div></div>
+        ${r.peers.length ? `<table class="rp-t"><tr><th>Peers</th><th>Value ${rUs ? "$B" : "₹ cr"}</th><th>P/E</th></tr>${r.peers.map(p => `<tr data-s="${esc(p.sym)}"><td><b>${esc(p.sym)}</b> <span class="muted">${esc(p.name)}</span></td><td>${rUs ? rf(p.mcap_cr, 1) : rf(p.mcap_cr)}</td><td>${rf(p.pe, 1)}</td></tr>`).join("")}</table>` : ""}</div>
 
       <div class="rp-card"><div class="h">ECONOMY · WHAT MOVES THIS BUSINESS</div>
         ${r.economy.map(e => `<div class="rp-ec"><div><b>${esc(e.name)}</b> <span class="muted">· ${effInr(e)}</span><div class="muted">${esc(e.why)}</div></div>
@@ -947,7 +1106,7 @@ function rdraw() {
     </div>
 
     <div class="rp-swot">${[["Strengths", "s"], ["Weaknesses", "w"], ["Opportunities", "o"], ["Threats", "t"]].map(([k, c]) => `<div class="rp-sw ${c}"><div class="h">${k.toUpperCase()}</div><ul>${(sw[k] || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div>
-    <div class="rp-foot">Rules-based note built from ${esc(r.sources.join(" · "))}. The score weighs business ${r.weights.Business}, growth ${r.weights.Growth}, profitability ${r.weights.Profitability}, financial health ${r.weights["Financial health"]}, valuation ${r.weights.Valuation}, industry & economy ${r.weights["Industry & economy"]}, momentum ${r.weights.Momentum}. Debt figures come from NSE's older detailed filing (date shown). Not investment advice.</div>
+    <div class="rp-foot">Rules-based note built from ${esc(r.sources.join(" · "))}. The score weighs business ${r.weights.Business}, growth ${r.weights.Growth}, profitability ${r.weights.Profitability}, financial health ${r.weights["Financial health"]}, valuation ${r.weights.Valuation}, industry & economy ${r.weights["Industry & economy"]}, momentum ${r.weights.Momentum}. Not investment advice.</div>
   </div>`;
   el.querySelectorAll(".rp-t tr[data-s]").forEach(tr => tr.onclick = () => { MSYM = tr.dataset.s; typeof loadChart === "function" ? loadChart() : mload(); });
 }

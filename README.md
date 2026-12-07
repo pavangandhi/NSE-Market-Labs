@@ -28,13 +28,13 @@ you look at the market and decide for yourself.
 - Any Windows, Mac or Linux computer with an internet connection
 - **Python** (free) from [python.org/downloads](https://www.python.org/downloads/)
   - On Windows, tick **"Add python.exe to PATH"** at the bottom of the installer
-- About **1 GB** of free disk space, and **10-20 minutes** for the first setup
+- About **1 GB** of free disk space, and **20-45 minutes** for the first setup (India + US markets)
 
 **Windows**
 1. Click the green **Code** button at the top of this page, then **Download ZIP**
 2. Right-click the ZIP file and choose **Extract All**
-3. Open the extracted folder and double-click **`install.bat`**. The first run takes 10-20 minutes; keep the window open
-4. When it finishes, double-click **`run.bat`**. The dashboard opens in your browser at **http://localhost:8810**
+3. Open the extracted folder and double-click **`install.bat`**. The first run downloads data and runs swing backtests for **India and the US** (20-45 minutes); keep the window open
+4. When it finishes, double-click **`run.bat`**. The dashboard opens in your browser at **http://localhost:8810**. Use the **Market** dropdown to switch between India (NSE) and United States (S&P 500)
 
 **Mac**
 1. Click **Code**, then **Download ZIP**, then double-click the ZIP to unpack it
@@ -78,15 +78,15 @@ bash install.sh
 `install.bat`.
 
 The installer creates a private Python environment inside the folder, installs three libraries (numpy, pandas,
-tzdata), downloads about 5 years of daily prices for ~520 NSE stocks and indices, and runs the
-backtest. It takes 10-20 minutes the first time.
+tzdata), downloads about 5 years of daily prices for NSE and S&P 500 stocks (plus indices), and runs swing
+backtests for **both** markets. It takes 20-45 minutes the first time.
 
 ## Run
 - Mac / Linux: `bash run.sh`
 - Windows: double-click `run.bat`
 
 Then open **http://localhost:8810** (it opens by itself). Keep the window running while you use it.
-Refresh the data and backtest any time with `.venv/bin/python -m lab.setup` (Windows: `.venv\Scripts\python -m lab.setup`).
+Refresh both markets any time with `.venv\Scripts\python -m lab.setup --all` (Mac/Linux: `.venv/bin/python -m lab.setup --all`). For one market only: `--market in` or `--market us`.
 
 ## Data sources
 NSE's public website (index members, quotes, company filings), Yahoo Finance (price history), Google News RSS

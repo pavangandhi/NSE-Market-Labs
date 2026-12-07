@@ -102,7 +102,7 @@ def market_status(t=None):
         return "closed"
     if m < 555:
         return "pre-open" if m >= 540 else "closed"
-    return "open" if m < 930 else "closed"
+    return "open" if m <= 930 else "closed"
 
 
 def is_open():

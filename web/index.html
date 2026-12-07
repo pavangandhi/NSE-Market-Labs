@@ -17,14 +17,15 @@ html,body{margin:0;background:#edf0f3}
 #bar .hint{color:#6b7487;font-size:12px}
 #disc{position:sticky;top:42px;z-index:50;background:#fff7e0;border-bottom:1px solid #f1d58a;color:#6b4e00;font:12px Inter,system-ui,sans-serif;padding:7px 22px;text-align:center}
 #boot{font:13px Inter,system-ui,sans-serif;color:#6b7487;padding:40px;text-align:center}
-.section{overflow-x:hidden;max-width:100vw}
+.section{overflow-x:hidden;max-width:100vw;scroll-margin-top:96px;padding-bottom:18px}
 #bar{flex-wrap:wrap;row-gap:6px}
 #bench{flex:1 1 auto;min-width:0}
 @media (max-width:768px){
   #bar{padding:8px 12px}
-  #disc{font-size:11px;padding:6px 12px;line-height:1.45}
+  #disc{position:relative;top:auto;font-size:11px;padding:8px 12px;line-height:1.5}
   .divider{margin:6px 12px}
   #bench{flex:1 1 100%;font-size:11px}
+  .section{scroll-margin-top:12px;padding-bottom:24px;min-width:0}
 }
 </style>
 </head>
@@ -54,7 +55,7 @@ const MP = {
   us: {
     benchmark: "S&P 500", benchmarkShort: "S&P", tz: "America/New_York", locale: "en-US", currency: "$",
     livePill: "Live · US indices", foot: "A technical screen built from Yahoo and public US market data · delayed quotes · not investment advice",
-    sectorCount: 11, replayMax: 390, sessionOpenMin: 570,
+    sectorCount: 11, replayMax: 1380, sessionOpenMin: 240,
     themesNote: "Industry groups without a dedicated sector index — each shows its middle stock and how many names beat the S&P 500 today.",
     stockCountLabel: "S&P 500", exchangeTag: "GICS sector", defaultSym: "AAPL",
   },
@@ -70,7 +71,7 @@ async function mount(hostId, url) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const host = document.getElementById(hostId), root = host.attachShadow({mode: "open"});
   const css = [...doc.querySelectorAll("style")].map(s => s.textContent).join("\n")
-    .replace(/:root/g, ":host").replace(/html,body\{/g, ":host{display:block;");
+    .replace(/:root/g, ":host").replace(/html,body\{/g, ":host{display:block;overflow-x:hidden;max-width:100%;box-sizing:border-box;}");
   const code = [...doc.querySelectorAll("script:not([src])")].map(s => s.textContent);
   doc.querySelectorAll("script").forEach(s => s.remove());
   root.innerHTML = `<style>${css}</style>` + doc.body.innerHTML;
@@ -90,7 +91,11 @@ async function loadMarkets() {
   const list = await (await fetch("/api/markets")).json();
   const sel = document.getElementById("market");
   sel.innerHTML = list.markets.map(m => `<option value="${m.id}" ${m.id===MARKET?"selected":""}>${m.label}</option>`).join("");
-  sel.onchange = () => { localStorage.setItem("ml_market", sel.value); location.reload(); };
+  sel.onchange = () => {
+    localStorage.setItem("ml_market", sel.value);
+    if (/#\/(stock|sector)\//.test(location.hash)) location.hash = "#/";
+    location.reload();
+  };
   const cur = list.markets.find(m => m.id === MARKET) || list.markets[0];
   document.getElementById("bench").textContent = cur ? ("Benchmark: " + cur.benchmark) : "";
 }

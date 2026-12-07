@@ -8,14 +8,15 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
+from markets.feeds import us_feed_provider
 from markets.profiles import yahoo_symbol
+from markets.session import resolve_status
 from sm import smc
 from . import universe as U
 
-SPARK = "https://query2.finance.yahoo.com/v7/finance/spark?symbols={}&range=1d&interval=1m"
-
 M = None
 PROF = None
+FEED = None
 INDICES = {}
 ORIGIN = pd.Timestamp("2000-01-03 14:30", tz="UTC")
 STATE = {"stocks": {}, "indices": {}, "meta": {}, "daily": {}, "daily_idx": {}, "industry": {}, "trail": {},
@@ -24,9 +25,10 @@ GOT, LOCK = {}, threading.Lock()
 
 
 def bind(prof, clock):
-    global M, PROF, INDICES
+    global M, PROF, INDICES, FEED
     PROF, M = prof, clock
     INDICES = dict(prof["sm_indices"])
+    FEED = us_feed_provider(prof, clock)
 
 
 def sector_of(sym, industry):
@@ -38,17 +40,7 @@ def sym_list():
 
 
 def spark(symbols):
-    out = {}
-    d = json.loads(M.get(SPARK.format(",".join(urllib.parse.quote(s) for s in symbols))))
-    for res in d["spark"]["result"]:
-        r = (res.get("response") or [None])[0]
-        if not r or not r.get("timestamp"):
-            continue
-        s = pd.Series(r["indicators"]["quote"][0]["close"], index=pd.to_datetime(r["timestamp"], unit="s", utc=True)).dropna()
-        m = r["meta"]
-        out[res["symbol"]] = {"closes": s, "ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"),
-                              "time": m.get("regularMarketTime")}
-    return out
+    return FEED.spark_batch(symbols)
 
 
 def fetch(ysyms):
@@ -182,8 +174,10 @@ def cycle(stocks_too, structure):
                   "from_open": round((g["ltp"] / base - 1) * 100, 2), "path": path(cl, base),
                   "bars": [[round(float(x), 2) for x in r] for r in b[["open", "high", "low", "close"]].values] if b is not None else [],
                   "read": rd, "expiry": None, "delay": int(time.time() - g["time"]) if g.get("time") else None}
+    ms = (GOT.get(INDICES.get("SPX") or "^GSPC") or {}).get("market_state")
     with LOCK:
-        STATE.update(stocks=stocks, indices=idx, time=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        STATE.update(stocks=stocks, indices=idx, time=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                     market_state=ms)
 
 
 def snapshot(paths=True):
@@ -198,21 +192,24 @@ def snapshot(paths=True):
     sectors = sorted([{"name": k, "pct": round(float(np.mean([r["pct"] for r in v if r["pct"] is not None])), 2) if v else 0,
                        "up": sum(r["pct"] > 0 for r in v), "down": sum(r["pct"] < 0 for r in v), "n": len(v)} for k, v in secs.items()],
                      key=lambda s: -s["pct"])
-    return {"time": STATE["time"], "market": M.market_status(), "errors": STATE["errors"], "indices": idx, "stocks": stocks,
+    return {"time": STATE["time"], "market": resolve_status(M, STATE.get("market_state")), "errors": STATE["errors"], "indices": idx, "stocks": stocks,
             "sectors": sectors, "bull": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bull"],
             "bear": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bear"]}
 
 
 def quote(sym):
     y = INDICES.get(sym) or yahoo_symbol(PROF, sym)
-    m = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1m&range=1d", 8)["chart"]["result"][0]["meta"]
+    g = spark([y]).get(y) or {}
+    if g.get("ltp"):
+        return {"ltp": g["ltp"], "time": g.get("time"), "prev": g.get("prev")}
+    m = FEED.chart_meta(y, "1m", "1d", 8)["meta"]
     return {"ltp": m.get("regularMarketPrice"), "time": m.get("regularMarketTime"), "prev": m.get("chartPreviousClose")}
 
 
 def chart(sym, tf="5m"):
     rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
     y = INDICES.get(sym) or yahoo_symbol(PROF, sym)
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
+    d = FEED.chart_meta(y, tf, rng)
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
                       index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["open", "high", "low", "close"])

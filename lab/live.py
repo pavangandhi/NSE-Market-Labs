@@ -17,6 +17,7 @@ from .report import CANDIDATE
 from .strategies import STRATEGIES
 
 RANGE = {"1m": "5d", "5m": "60d", "15m": "60d", "60m": "730d"}
+_MIN_BARS = 50
 TFMIN = {"1m": 1, "5m": 5, "15m": 15, "60m": 60}
 EXITS = {"rr15": 1.5, "rr2": 2.0, "rr3": 3.0, "trail": None, "eod": None}
 _CACHE, _LOCK = {}, threading.Lock()
@@ -25,24 +26,37 @@ PAPER_SYMS = ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "SENSEX"]
 
 
 def bars(sym, tf):
-    """Cached history merged with a fresh Yahoo pull (30 s memo)."""
-    key = (sym, tf)
+    """Cached history merged with a fresh Yahoo pull (30 s memo). Uses lab.bars session + timezone."""
+    if tf not in RANGE:
+        return None
+    key = (str(B.ROOT), sym, tf)
     with _LOCK:
         hit = _CACHE.get(key)
         if hit and time.time() - hit[0] < 30:
-            return hit[1]
-    y = urllib.parse.quote(B.yahoo(sym))
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{y}?interval={tf}&range={RANGE[tf]}", 20)["chart"]["result"][0]
-    o = d["indicators"]["quote"][0]
-    df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
-                      index=pd.to_datetime(d["timestamp"], unit="s", utc=True).tz_convert(M.IST)).dropna(subset=["open", "high", "low", "close"])
-    df["volume"] = df["volume"].fillna(0)
-    t = df.index.hour * 60 + df.index.minute
-    df = df[(t >= 555) & (t < 930)]
-    old = B.load(sym, tf) if tf in ("5m", "60m") else None
-    if old is not None:
-        df = pd.concat([old, df])
+            if hit[1] is not None and len(hit[1]) >= _MIN_BARS:
+                return hit[1]
+    fresh = None
+    try:
+        fresh = B.download(sym, tf)
+    except Exception:
+        fresh = None
+    old = B.load(sym, tf) if tf in ("5m", "60m", "1d") else None
+    if old is not None and fresh is not None and len(fresh):
+        df = pd.concat([old, fresh])
         df = df[~df.index.duplicated(keep="last")].sort_index()
+    elif fresh is not None and len(fresh):
+        df = fresh
+    else:
+        df = old
+    if (df is None or len(df) < _MIN_BARS) and tf in ("5m", "60m", "1d"):
+        try:
+            fresh = B.download(sym, tf)
+            if fresh is not None and len(fresh):
+                B.save(sym, tf, fresh)
+                df = fresh if df is None else pd.concat([df, fresh]).sort_index()
+                df = df[~df.index.duplicated(keep="last")]
+        except Exception:
+            pass
     with _LOCK:
         _CACHE[key] = (time.time(), df)
     return df
@@ -58,17 +72,25 @@ def daily(sym):
     return B.load(sym, "1d")
 
 
+def _bench():
+    """Benchmark index for the active market (NIFTY on India, SPX on US)."""
+    if "NIFTY" in B.INDICES:
+        return "NIFTY"
+    return next(iter(B.INDICES))
+
+
 def _features(sym, tf):
     df = bars(sym, tf)
-    if df is None or len(df) < 60:
+    if df is None or len(df) < _MIN_BARS:
         return None
     tfm = TFMIN[tf]
     ix = None
-    if sym != "NIFTY" and sym not in B.INDICES:
+    bench = _bench()
+    if sym != bench and sym not in B.INDICES:
         try:
-            n = bars("NIFTY", tf)
-            nf = F.build(n, daily("NIFTY"), tfm, None, 1)
-            nfm = F.build(F.mirror(n), F.mirror(daily("NIFTY")), tfm, None, -1)
+            n = bars(bench, tf)
+            nf = F.build(n, daily(bench), tfm, None, 1)
+            nfm = F.build(F.mirror(n), F.mirror(daily(bench)), tfm, None, -1)
             ix = (F.index_context(nf), F.index_context(nfm))
         except Exception:
             ix = None
@@ -95,12 +117,13 @@ def _walk(g, ie, s, e, r, xe, mode):
             if peak >= e + r:
                 stop = max(stop, e)
             stop = max(stop, peak - 2.5 * A[j])
-    return xe, C[xe], "15:15 exit", tgt
+    sess_hi = B._SESSION[1]
+    return xe, C[xe], f"{sess_hi // 60:02d}:{sess_hi % 60:02d} exit", tgt
 
 
 def chart_trades(sym, tf="5m", strat=None, trend=None, exit_mode=None, max_cost_r=0.2):
     if tf not in TFMIN:
-        return {"trades": [], "note": "Trades are intraday: open the 1m, 5m, 15m or 1H chart."}
+        return {"sym": sym, "trades": [], "note": "Trades are intraday: open the 1m, 5m, 15m or 1H chart."}
     cand = strat in (None, "", "candidate")
     strat = CANDIDATE["strat"] if cand else strat
     trend = trend or (CANDIDATE["trend"] if cand else "DI")
@@ -110,7 +133,7 @@ def chart_trades(sym, tf="5m", strat=None, trend=None, exit_mode=None, max_cost_
         return {"error": f"unknown strategy {strat}"}
     p = _features(sym, tf)
     if p is None:
-        return {"trades": [], "note": "Not enough bars."}
+        return {"sym": sym, "tf": tf, "trades": [], "note": "Intraday history is still loading — wait a few seconds and retry, or check the network to Yahoo Finance."}
     cost = cost_frac(sym)
     out = []
     for side, g in ((1, p[0]), (-1, p[1])):
@@ -146,11 +169,12 @@ def chart_trades(sym, tf="5m", strat=None, trend=None, exit_mode=None, max_cost_
             if xe < ie:
                 continue
             taken.add(d)
-            today_open = xe >= g["n"] - 1 and g["mins"][g["n"] - 1] + TFMIN[tf] < 915
+            sess_hi = B._SESSION[1]
+            today_open = xe >= g["n"] - 1 and g["mins"][g["n"] - 1] + TFMIN[tf] < sess_hi
             j, px, why, tgt = _walk(g, ie, s, e, r, min(xe, g["n"] - 1), exit_mode)
             gross = (px - e) / r
             net = gross - cost * abs(e) / r
-            live = today_open and why == "15:15 exit"
+            live = today_open and str(why).endswith(" exit")
             out.append({"side": side, "t_in": int(g["ts"][ie]), "p_in": round(side * e, 2), "stop": round(side * s, 2),
                         "target": round(side * tgt, 2) if tgt else None, "t_out": int(g["ts"][j]), "p_out": round(side * px, 2),
                         "R": round(float(net), 2), "gross": round(float(gross), 2), "reason": "open" if live else why,
@@ -192,19 +216,24 @@ def paper_tick():
 
 
 def run(log=print):
+    from .market_env import market_context
+
     last_extend = None
     while True:
         try:
-            now = M.now_ist()
-            mins = now.hour * 60 + now.minute
-            if now.weekday() < 5 and 555 <= mins <= 935:
-                paper_tick()
-            if now.weekday() < 5 and mins >= 960 and last_extend != now.date():
-                last_extend = now.date()
-                syms = [s for s in sorted(p.stem for p in (B.ROOT / "5m").glob("*.pkl"))]
-                log(f"extending 5-minute history for {len(syms)} symbols")
-                B.fetch_all(syms, tfs=("5m", "60m", "1d"), fresh_hours=10, log=lambda m: None)
-                log("history extended")
+            with market_context("in"):
+                now = M.now_ist()
+                mins = now.hour * 60 + now.minute
+                if now.weekday() < 5 and 555 <= mins <= 935:
+                    paper_tick()
+                if now.weekday() < 5 and mins >= 960 and last_extend != now.date():
+                    last_extend = now.date()
+                    bar5 = B.ROOT / "5m"
+                    syms = [s for s in sorted(p.stem for p in bar5.glob("*.pkl"))] if bar5.exists() else []
+                    if syms:
+                        log(f"extending 5-minute history for {len(syms)} symbols")
+                        B.fetch_all(syms, tfs=("5m", "60m", "1d"), fresh_hours=10, market_id="in", log=lambda m: None)
+                        log("history extended")
         except Exception as e:
             log(f"lab loop error: {e}")
         time.sleep(60)

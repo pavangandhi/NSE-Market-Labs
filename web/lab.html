@@ -75,15 +75,24 @@ table.lb{width:100%;border-collapse:collapse;font-size:11.5px}
 @media (max-width:1200px){.prof{grid-template-columns:repeat(3,minmax(0,1fr))}.find{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1000px){.grid,.g3{grid-template-columns:1fr}.prof{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:768px){
-  main{padding:10px 12px 20px}
+  main{padding:10px 12px 20px;overflow-x:hidden;max-width:100%}
   h1{font-size:24px}
   .top{align-items:flex-start}
   .badges{width:100%}
+  .sub{font-size:12.5px;max-width:100%}
+  .verdict{font-size:12.5px;padding:8px 12px;line-height:1.55}
   .sec{font-size:18px}
+  .hrow{flex-direction:column;align-items:flex-start;gap:4px}
   #swc{height:200px}
+  #swleg{display:flex;flex-wrap:wrap;gap:6px 10px}
+  .cmp{font-size:11px}
+  .cmp td,.cmp th{padding:3px 4px}
   .find{grid-template-columns:1fr}
   .prof{grid-template-columns:1fr}
   .list{max-height:none}
+  .card{padding:10px 12px}
+  .lb{font-size:10.5px}
+  .lb td,.lb th{padding:5px 4px}
 }
 </style>
 </head>
@@ -154,7 +163,15 @@ if (MARKET === "us") {
 
 async function load() {
   try { SWD = await (await fetch(api("/api/lab/swing"))).json(); } catch (e) { $("verdict").textContent = "The lab is not answering."; return; }
-  if (SWD.error) { $("verdict").textContent = SWD.error; return; }
+  if (SWD.error) {
+    $("verdict").textContent = SWD.error;
+    if (SWD.building) {
+      $("badges").innerHTML = '<span class="badge">Swing backtest <b>building</b></span><span class="badge">Radar <b>background scan</b></span>';
+      radar();
+      setTimeout(load, 45000);
+    }
+    return;
+  }
   const c = SWD.candidate, m = c.metrics;
   $("badges").innerHTML = [["Stocks", SWD.stocks], ["Trades simulated", (SWD.trades / 1e5).toFixed(1) + " lakh"], ["Strategies tested", 23], ["Working", Object.keys(SWD.strategies).length], ["Cost / round trip", SWD.cost_pct + "%"]]
     .map(([k, v]) => `<span class="badge">${k} <b>${v}</b></span>`).join("");

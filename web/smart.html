@@ -34,12 +34,17 @@ main{padding:4px 22px 24px}
 .tag{display:inline-block;font-size:9.5px;font-weight:700;border:1px solid currentColor;border-radius:3px;padding:0 5px;margin-top:2px;line-height:14px}
 .tag.bull{color:var(--up)}.tag.bear{color:var(--down)}.tag.choch.bull{color:#b7791f}.tag.choch.bear{color:#b7791f}
 /* stage */
-#stage{position:relative;height:640px;margin-top:6px}
-#bg{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:relative;height:640px;margin-top:6px;overflow:hidden;max-width:100%}
+#bg{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 #fx{position:absolute;left:0;top:0;pointer-events:none}
-#beads{position:absolute;left:0;top:0;height:84px;cursor:pointer}
-.counts{position:absolute;top:4px;text-align:left;font-size:9.5px;font-weight:700}
-.counts .n{font:700 20px "JetBrains Mono";line-height:1}
+#beads{position:absolute;left:0;top:0;height:84px;cursor:pointer;z-index:2}
+.tile-head{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 2px 8px;margin-bottom:4px;border-bottom:1px solid var(--line);background:rgba(237,240,243,.99);position:sticky;top:0;z-index:7}
+.tile-head .cnt{background:#fff;border:1px solid var(--line);border-radius:4px;padding:5px 6px;text-align:center;min-width:0}
+.tile-head .cnt.bull{border-color:var(--upmid);background:var(--upbg)}
+.tile-head .cnt.bear{border-color:var(--downmid);background:var(--downbg)}
+.tile-head .lbl{font-size:8.5px;font-weight:700;letter-spacing:.35px;line-height:1.2;white-space:nowrap}
+.tile-head .n{font:700 19px "JetBrains Mono";line-height:1.05;margin-top:3px}
+.tile-body{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px;padding-bottom:2px}
 .slabel{position:absolute;font-size:9.5px;color:var(--muted);letter-spacing:.6px;white-space:nowrap}
 .slabel b{color:var(--ink);font:700 12.5px "Barlow Condensed";letter-spacing:.4px}
 #chips{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;overflow:hidden}
@@ -48,19 +53,26 @@ main{padding:4px 22px 24px}
 .chip .h{display:flex;justify-content:space-between;gap:4px;font-size:9px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
 .chip .seg{display:flex;gap:1px;margin-top:1px;height:3px}.chip .seg i{flex:1;background:var(--up)}.chip .seg i.d{background:var(--down)}
 .chip.on{outline:1.5px solid var(--ink)}
-#tiles{position:absolute;top:0;right:0;bottom:0}
-.half{position:absolute;left:0;right:0;display:flex;gap:3px}
-.col{display:flex;flex-direction:column;gap:3px;min-width:0}
-.tile{position:relative;flex:1;border:1px solid var(--upmid);background:var(--upbg);border-radius:3px;overflow:hidden;cursor:pointer;transition:opacity .15s;min-height:0}
+#tiles{position:absolute;top:0;right:0;bottom:0;z-index:5;box-sizing:border-box;padding:6px 4px 8px 12px;background:linear-gradient(90deg,rgba(237,240,243,0) 0,rgba(237,240,243,.94) 16px,rgba(237,240,243,.99) 28px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+.half{position:relative;flex:1 1 0;min-height:0;display:flex;gap:6px}
+.col{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 0}
+.tile{position:relative;flex:1 1 0;border:1px solid var(--upmid);background:var(--upbg);border-radius:4px;overflow:hidden;cursor:pointer;transition:opacity .15s;min-height:20px}
 .tile.bear{border-color:var(--downmid);background:var(--downbg)}
 .tile canvas{position:absolute;inset:0;width:100%;height:100%}
-.tile .lab{position:absolute;left:3px;top:3px;background:rgba(255,255,255,.92);border-radius:2px;padding:1px 4px 2px;z-index:2;max-width:70%}
-.tile .lab b{font:700 11.5px "Barlow Condensed";letter-spacing:.3px;display:block;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .lab span{font-size:10px}
-.tile .rk{position:absolute;right:3px;top:50%;transform:translateY(-50%);border:1px solid currentColor;border-radius:2px;font-size:9px;padding:0 3px;background:#fff;z-index:2}
-.tile .px{position:absolute;right:0;bottom:16%;background:var(--ink);color:#fff;font-size:9.5px;font-weight:700;padding:1px 4px;z-index:2}
-.tile.big .lab b{font-size:17px}.tile.big .lab span{font-size:12.5px}
-.tile.big .det{position:absolute;left:0;right:0;bottom:0;background:#fff;font-size:9.5px;padding:3px 6px;line-height:1.45;z-index:2}
+.tile .lab{position:absolute;left:4px;top:4px;right:4px;background:rgba(255,255,255,.94);border-radius:3px;padding:2px 5px 3px;z-index:2;max-width:none;box-sizing:border-box;pointer-events:none}
+.tile .lab b{font:700 11px "Barlow Condensed";letter-spacing:.3px;display:block;line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:20px}
+.tile .lab span{font-size:9.5px;display:block;margin-top:1px}
+.tile.compact .lab{top:3px;padding:2px 4px 3px}
+.tile.compact .lab .tag{display:block;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .rk{position:absolute;right:4px;top:4px;border:1px solid currentColor;border-radius:2px;font-size:8px;padding:0 3px;background:#fff;z-index:3;line-height:12px}
+.tile .px{position:absolute;left:4px;right:4px;bottom:3px;background:var(--ink);color:#fff;font-size:8px;font-weight:700;padding:2px 4px;z-index:2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:2px}
+.tile.big{min-height:76px}
+.tile.big .lab{right:6px;max-width:calc(100% - 8px)}
+.tile.big .lab b{font-size:15px;padding-right:24px}.tile.big .lab span{font-size:11px}
+.tile.big .det{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);font-size:8.5px;padding:3px 5px 4px;line-height:1.4;z-index:2;border-top:1px solid rgba(217,222,230,.8);max-height:48%;overflow:hidden}
+.tile.big.has-det .px{bottom:28px}
+.tile.compact .px{display:none}
+.tile.compact .rk{top:50%;transform:translateY(-50%)}
 .tile.big .logo{display:inline-flex;width:22px;height:22px;border-radius:5px;border:1px solid var(--line);align-items:center;justify-content:center;font-size:9px;font-weight:700;margin-right:5px;vertical-align:middle;background:#fff}
 .stars{font-size:8px;letter-spacing:1px}
 .tile.dim,.chip.dim{opacity:.25}
@@ -68,21 +80,26 @@ main{padding:4px 22px 24px}
 .brk{position:absolute;border:1.5px solid var(--ink);pointer-events:none}
 #tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px rgba(20,26,38,.15);padding:7px 9px;font-size:10.5px;line-height:1.55;z-index:50;display:none;min-width:200px}
 #tip b{font:700 13px "Barlow Condensed";letter-spacing:.3px}
-.note{color:var(--muted);font-size:10.5px;margin-top:8px}
+.note{color:var(--muted);font-size:10.5px;margin-top:10px;line-height:1.5;clear:both;padding-bottom:4px}
 @keyframes fu{0%{box-shadow:inset 0 0 0 2px var(--up)}100%{box-shadow:none}}@keyframes fd{0%{box-shadow:inset 0 0 0 2px var(--down)}100%{box-shadow:none}}
 .flash-up{animation:fu 1.2s}.flash-down{animation:fd 1.2s}
 /* pop-up chart */
-#modal{position:fixed;inset:0;background:rgba(20,26,38,.45);display:none;z-index:60;align-items:center;justify-content:center;padding:18px}
-#modal .box{background:#fff;border-radius:10px;width:min(1240px,100%);max-height:94vh;overflow:auto;padding:14px 16px;border-left:4px solid var(--up)}
-.mh{display:flex;justify-content:space-between;align-items:flex-start}
-.mh h2{margin:0;font:700 24px "Barlow Condensed";letter-spacing:.5px}
+#modal{position:fixed;inset:0;background:rgba(20,26,38,.45);display:none;z-index:2147483000;align-items:center;justify-content:center;padding:18px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#modal .box{background:#fff;border-radius:10px;width:min(1240px,100%);max-height:94vh;overflow:auto;padding:14px 16px;border-left:4px solid var(--up);box-sizing:border-box}
+.mh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mh h2{margin:0;font:700 24px "Barlow Condensed";letter-spacing:.5px;line-height:1.15}
+.modal-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.mg{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,300px);grid-template-areas:"chart data" "report data";gap:12px;margin-top:8px;align-items:start}
+.mg-chart{grid-area:chart;min-width:0}
+.mg-data{grid-area:data;min-width:0;max-height:min(72vh,660px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.mg-rpt{grid-area:report;min-width:0}
 button{font:500 11.5px "JetBrains Mono";background:#fff;border:1px solid var(--line);border-radius:5px;padding:3px 9px;cursor:pointer;color:var(--ink)}
 button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
-.mg{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;margin-top:8px}
-#mcw{position:relative;height:460px;border:1px solid var(--line)}#mc{position:absolute;inset:0}#mo{position:absolute;inset:0;pointer-events:none;z-index:3}
+#mcw{position:relative;height:460px;border:1px solid var(--line);max-width:100%}#mc{position:absolute;inset:0}#mo{position:absolute;inset:0;pointer-events:none;z-index:3}
 .lv h4{margin:10px 0 3px;font-size:10px;color:var(--muted);letter-spacing:.8px}
 .lv div{font-size:11.5px;margin:1px 0}
-.evs{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.evs span{font-size:10.5px;border:1px solid var(--line);border-left:3px solid var(--blue);padding:1px 6px}
+#mlv{word-break:break-word}
+.evs{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;align-content:flex-start}.evs span{font-size:10.5px;border:1px solid var(--line);border-left:3px solid var(--blue);padding:1px 6px;line-height:1.35}
 
 .tctl{display:inline-flex;gap:6px;margin-left:10px}.tctl select{font:600 11.5px Inter,sans-serif;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff;color:var(--ink);cursor:pointer;max-width:230px;transition:border-color .15s}.tctl select:hover{border-color:#2563eb}
 #tpanel{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:linear-gradient(180deg,#f7f9fd,#fff);margin-bottom:4px}
@@ -150,26 +167,51 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
 .rp-sw.o{background:#eef3fe}.rp-sw.o .h{color:#1d4ed8}.rp-sw.t{background:#fff6e5}.rp-sw.t .h{color:#9a5b00}
 .rp-foot{font-size:10px;color:var(--muted);margin-top:10px;line-height:1.45}
 @media (max-width:1100px){.rp-top{grid-template-columns:1fr 96px}.rp-sc{grid-column:1/-1}.rp-grid{grid-template-columns:1fr}.rp-swot{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:900px){
+@media (max-width:1100px){
+  .mg{grid-template-columns:minmax(0,1fr) minmax(240px,270px)}
+}
+@media (max-width:920px){
   header{flex-wrap:wrap;padding:10px 12px 6px;gap:8px}
-  header .sub{flex:1 1 100%;max-width:100%}
+  header .sub{flex:1 1 100%;max-width:100%;line-height:1.45}
   header a.sectormap{display:none}
-  main{padding:4px 12px 16px;overflow-x:hidden}
-  .cards{grid-template-columns:1fr}
-  #stage{height:clamp(360px,66vh,560px)}
+  header .live{flex:1 1 auto}
+  main{padding:4px 12px 16px;overflow-x:hidden;max-width:100%}
+  .cards{grid-template-columns:1fr;gap:10px}
+  .icard{height:auto;min-height:76px}
+  .icard .foot{font-size:10px;padding:4px 8px;line-height:1.35}
+  .icard .lab{max-width:62%}
+  #stage{height:clamp(480px,72vh,640px);min-width:0}
+  #tiles{min-width:0}
+  .tile .tag{font-size:8px;line-height:12px;padding:0 4px}
+  .tile-head .lbl{font-size:8px}
+  .tile-head .n{font-size:16px}
+  .slabel{font-size:8.5px;max-width:min(42%,200px);white-space:normal;line-height:1.25}
+  #chips{width:auto!important;max-width:108px}
   #modal{padding:0;align-items:flex-end}
-  #modal .box{width:100%;max-height:94vh;border-radius:14px 14px 0 0}
-  .mg{grid-template-columns:1fr}
-  #mcw{height:min(360px,44vh)}
-  .tctl{flex-wrap:wrap;margin:8px 0 0;width:100%}
-  .tctl select{max-width:none;flex:1 1 45%}
+  #modal .box{width:100%;max-height:96vh;border-radius:14px 14px 0 0;padding:12px}
+  .mg{grid-template-columns:1fr;grid-template-areas:"chart" "data" "report";gap:10px}
+  .mg-data{max-height:none;overflow:visible}
+  #mcw{height:min(340px,42vh)}
+  .modal-bar{flex-direction:column;align-items:stretch}
+  .modal-bar .tctl{margin:0;width:100%}
+  .tctl{flex-wrap:wrap;width:100%}
+  .tctl select{max-width:none;flex:1 1 calc(50% - 4px);min-width:0}
+  #mtfs,#mlay{display:flex;flex-wrap:wrap;gap:5px}
+  #tpanel .ts{grid-template-columns:repeat(2,1fr)}
+  .slabel{font-size:8.5px;max-width:48%;white-space:normal;line-height:1.25}
+  .evs{max-height:88px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+  .evs span{font-size:10px;padding:2px 5px}
 }
 @media (max-width:520px){
   header h1{font-size:16px}
-  #stage{height:clamp(320px,58vh,440px)}
+  #stage{height:clamp(400px,65vh,540px)}
   .icard{height:70px}
   .tile .lab b{font-size:10px}
+  .tile.big .det{font-size:8.5px;line-height:1.35}
   .note{font-size:10px}
+  .mh h2{font-size:18px}
+  #mcw{height:min(280px,38vh)}
+  .tctl select{flex:1 1 100%}
 }
 
 </style>
@@ -184,17 +226,26 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
     <canvas id="fx"></canvas>
     <canvas id="beads"></canvas>
     <div class="slabel" id="lagl"></div><div class="slabel" id="leadl"></div>
-    <div class="counts" id="counts"><div class="up">▲ BULLISH</div><div class="n up" id="nb">–</div><div class="down">▼ BEARISH</div><div class="n down" id="nr">–</div></div>
     <div id="chips"></div>
-    <div id="tiles"><div class="half" id="hbull"></div><div class="half" id="hbear"></div></div>
+    <div id="tiles">
+      <div class="tile-head" id="counts">
+        <div class="cnt bull"><div class="lbl up">▲ BULLISH</div><div class="n up" id="nb">–</div></div>
+        <div class="cnt bear"><div class="lbl down">▼ BEARISH</div><div class="n down" id="nr">–</div></div>
+      </div>
+      <div class="tile-body" id="tilebody"><div class="half" id="hbull"></div><div class="half" id="hbear"></div></div>
+    </div>
   </div>
   <div class="note" id="note">Lines: every F&amp;O stock's move since the open (green above, red below), indices dashed. Waterfall: every stock now, strongest at the top; the 20 strongest and 20 weakest connect to their tiles. Hover a line, a bar, a bead or a tile to follow one stock; hover a sector to see its stocks. Click to open its chart. Displacement = move since the open ÷ a normal day's range. Prices 2-3 s behind NSE (indices every 4 s, stocks every 12 s; Sensex 15 min late). A technical screen, not advice.</div>
 </main>
 <div id="tip"></div>
 <div id="modal"><div class="box" id="mbox">
   <div class="mh"><div><h2 id="mname"></h2><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button id="mx">✕</button></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span id="mtfs"></span><span style="width:10px"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" title="Whose trades are drawn"></select><select id="texit" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
-  <div class="mg"><div><div id="mcw"><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div><div id="rpt"></div></div><div class="lv"><div id="tpanel"></div><div id="mlv"></div></div></div>
+  <div class="modal-bar"><span id="mtfs"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" title="Whose trades are drawn"></select><select id="texit" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
+  <div class="mg">
+    <div class="mg-chart"><div id="mcw"><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div></div>
+    <div class="mg-data lv"><div id="tpanel"></div><div id="mlv"></div></div>
+    <div class="mg-rpt"><div id="rpt"></div></div>
+  </div>
   <div class="note">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle updates live every 3 seconds.</div>
 </div></div>
 <script>
@@ -207,8 +258,19 @@ const IX_DRAW = MARKET === "us" ? ["DOW", "SPX", "NASDAQ"] : ["SENSEX", "NIFTY",
 const NAMES = MARKET === "us" ? {SPX: "S&P 500", NASDAQ: "NASDAQ", DOW: "DOW"} : {NIFTY: "NIFTY", BANKNIFTY: "BANKNIFTY", SENSEX: "SENSEX"};
 const TZ = PROF.tz, LOCALE = PROF.locale, CUR = PROF.currency, BSHORT = PROF.benchmarkShort;
 const SESSION_MAX = PROF.replayMax;
+const MARKET_LIVE = new Set(["open", "pre-market", "after-hours"]);
+function marketLivePrefix(m) {
+  if (m === "open") return '<span class="dot"></span>LIVE · ';
+  if (m === "pre-market") return '<span class="dot"></span>PRE-MARKET · ';
+  if (m === "after-hours") return '<span class="dot"></span>AFTER HOURS · ';
+  return `MARKET ${esc(String(m || "closed").toUpperCase())} · `;
+}
 const money = v => CUR + Number(v).toLocaleString(LOCALE, {minimumFractionDigits: 2});
 const IX_LABEL = MARKET === "us" ? "INDEX INTRADAY" : "NIFTY INTRADAY";
+const IX_ORB_OPT = MARKET === "us" ? "★ Index intraday · ORB" : "★ Nifty intraday · Index ORB";
+const EOD_EXIT = MARKET === "us" ? "Hold to 16:00 ET" : "Hold to 15:15";
+const LAB_DISCLAIMER = "Intraday overlays replay rule-based entries on historical bars (Yahoo). Educational only — not live orders or advice.";
+const idxTitle = sym => (NAMES[sym] ? `${NAMES[sym]} INDEX` : sym);
 if (MARKET === "us") {
   $("subline").textContent = "S&P 500 stocks and SPX, NASDAQ, DOW: displacement, structure, zones and liquidity, live";
   $("note").textContent = "Lines: every S&P 500 stock's move since the open (green above, red below), indices dashed. Waterfall: strongest at the top, weakest at the bottom; top and bottom tiles connect to their bars. Displacement = move since the open ÷ a normal day's range. Quotes via Yahoo (slight delay). A technical screen, not advice.";
@@ -260,41 +322,75 @@ function cards() {
 const yScale = v => Math.sign(v) * Math.log1p(Math.abs(v) / .12);
 function geometry() {
   const st = $("stage"), W = st.clientWidth, Hs = st.clientHeight;
-  const narrow = W < 720;
-  const tilesW = Math.round(W * (narrow ? .34 : .37)), wfW = Math.round(W * (narrow ? .055 : .065)), gap = Math.round(W * (narrow ? .04 : .07));
-  const chartR = W - tilesW - gap - wfW, beadsH = 84;
-  const CH = 118, L = CH + 34, T = beadsH + 16, B = Hs - 18;      // sector chips get their own column on the left
-  // the axis follows the day: as far up and down as the stocks went (outliers clipped), zero where it falls
+  const narrow = W < 820;
+  const compact = W < 920;
+  const gap = Math.round(W * (narrow ? .12 : .14));
+  const wfW = Math.round(W * (narrow ? .048 : .06));
+  let tilesW = Math.round(W * (compact ? .4 : .37));
+  tilesW = Math.max(208, Math.min(tilesW, W - wfW - gap - 300));
+  let chartR = W - tilesW - gap - wfW;
+  if (chartR < 300) {
+    chartR = 300;
+    tilesW = Math.max(200, W - gap - wfW - chartR);
+  }
+  const beadsH = 84;
+  const CH = compact ? 112 : 118;
+  const L = CH + (compact ? 30 : 34), T = beadsH + 16, B = Hs - 18;
   const vals = D.stocks.map(s => s.from_open).sort((a, b) => a - b), q = f => vals[Math.floor(f * (vals.length - 1))];
   const hiV = Math.max(.4, Math.min(8, q(.985))), loV = Math.min(-.4, Math.max(-8, q(.015)));
   const tTop = yScale(hiV), tBot = yScale(loV), lim = Math.max(hiV, -loV);
   const Y = v => T + (tTop - yScale(Math.max(loV, Math.min(hiV, v)))) / (tTop - tBot) * (B - T);
   const nm = nowMin(), X = m => L + m / nm * (chartR - L);
-  return {W, Hs, L, CH, T, B, chartR, wfL: chartR, wfR: chartR + wfW, tilesL: W - tilesW, tilesW, beadsH, Y, X, lim, hiV, loV, nm};
+  const tilesL = W - tilesW;
+  return {W, Hs, L, CH, T, B, chartR, wfL: chartR, wfR: chartR + wfW, tilesL, tilesW, beadsH, compact, narrow, gap, Y, X, lim, hiV, loV, nm};
 }
 
 // ---------- tiles ----------
 const COLS = [[13, 20], [8, 12], [4, 7], [1, 3]];
-function tileHTML(s, big) {
+function tileCols(g) {
+  if (g.tilesW < 230) return {specs: [[13, 20], [6, 12], [1, 5]], widths: [1, 1.15, 1.55]};
+  if (g.tilesW < 275) return {specs: [[13, 20], [7, 12], [1, 6]], widths: [1, 1.12, 1.45]};
+  return {specs: COLS, widths: [1, 1.05, 1.25, 1.6]};
+}
+function tileHTML(s, big, compact) {
   if (!s) return `<div class="tile" style="visibility:hidden"></div>`;
   const r = s.read || {}, st = r.struct, side = s.side;
   const stars = Math.max(1, Math.min(5, Math.ceil(Math.abs(s.disp) / 0.8)));
   const tag = st ? `<span class="tag ${st.dir} ${st.type === "CHoCH" ? "choch" : ""}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</span>` : "";
-  const det = big ? `<div class="det">ST ${st ? `<b class="${st.dir === "bull" ? "up" : "down"}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</b> ${st.time}` : "–"}${r.ob ? `<br>OB ${Math.abs(r.ob.dist_pct)}% ${r.ob.dist_pct < 0 ? "below" : "above"}` : ""}${r.fvg ? `<br>FVG ${Math.abs(r.fvg.dist_pct)}% ${r.fvg.dist_pct < 0 ? "below" : "above"}` : ""}<br>LIQ ${s.liq && s.liq.length ? `<span style="color:var(--gold)">${s.liq.join(" + ")} swept</span>` : "not swept"}</div>` : "";
-  return `<div class="tile ${side} ${big ? "big" : ""}" data-s="${s.sym}" data-k="t:${s.sym}" data-v="${s.ltp}">
-    <canvas></canvas><div class="lab">${big ? `<span class="logo" style="color:${side === "bull" ? "var(--up)" : "var(--down)"}">${esc(s.sym[0])}</span>` : ""}<b style="display:inline">${esc(s.sym)}</b><br><span class="${s.pct >= 0 ? "up" : "down"}">${pc(s.pct)}</span>${big ? `<br><span class="stars ${side === "bull" ? "up" : "down"}">${"●".repeat(stars)}<span style="opacity:.25">${"●".repeat(5 - stars)}</span></span>` : `<br>${tag}`}</div>
-    <span class="rk ${side === "bull" ? "up" : "down"}">${String(s.rank).padStart(2, "0")}</span>${big || s.rank <= 7 ? `<span class="px" ${big ? 'style="bottom:46%"' : ""}>${Number(s.ltp).toLocaleString(LOCALE, {minimumFractionDigits: 2})}</span>` : ""}${det}</div>`;
+  let det = "";
+  if (big) {
+    const liq = s.liq && s.liq.length ? s.liq.join(" + ") + " swept" : "not swept";
+    if (compact) {
+      det = `<div class="det">ST ${st ? `<b class="${st.dir === "bull" ? "up" : "down"}">${st.type}</b> ${st.time || ""}` : "–"}${r.ob ? ` · OB ${Math.abs(r.ob.dist_pct)}%` : ""}<br>LIQ ${liq}</div>`;
+    } else {
+      det = `<div class="det">ST ${st ? `<b class="${st.dir === "bull" ? "up" : "down"}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</b> ${st.time}` : "–"}${r.ob ? `<br>OB ${Math.abs(r.ob.dist_pct)}% ${r.ob.dist_pct < 0 ? "below" : "above"}` : ""}${r.fvg ? `<br>FVG ${Math.abs(r.fvg.dist_pct)}% ${r.fvg.dist_pct < 0 ? "below" : "above"}` : ""}<br>LIQ <span style="color:var(--gold)">${liq}</span></div>`;
+    }
+  }
+  const showPx = big;
+  const px = showPx ? `<span class="px">${Number(s.ltp).toLocaleString(LOCALE, {minimumFractionDigits: 2})}</span>` : "";
+  return `<div class="tile ${side} ${big ? "big" : "compact"}${big && det ? " has-det" : ""}" data-s="${s.sym}" data-k="t:${s.sym}" data-v="${s.ltp}">
+    <canvas></canvas><div class="lab">${big ? `<span class="logo" style="color:${side === "bull" ? "var(--up)" : "var(--down)"}">${esc(s.sym[0])}</span>` : ""}<b>${esc(s.sym)}</b><span class="${s.pct >= 0 ? "up" : "down"}">${pc(s.pct)}</span>${big ? `<span class="stars ${side === "bull" ? "up" : "down"}">${"●".repeat(stars)}<span style="opacity:.25">${"●".repeat(5 - stars)}</span></span>` : tag}</div>
+    <span class="rk ${side === "bull" ? "up" : "down"}">${String(s.rank).padStart(2, "0")}</span>${px}${det}</div>`;
 }
 function tiles() {
-  const g = G, half = (g.Hs - 6) / 2;
+  const g = G;
+  const {specs, widths} = tileCols(g);
   $("tiles").style.width = g.tilesW + "px";
-  const widths = [1, 1.05, 1.25, 1.6], tot = widths.reduce((a, b) => a + b);
+  $("tiles").style.left = "";
+  $("tiles").style.right = "0";
+  $("tiles").style.top = "0";
+  $("tiles").style.bottom = "0";
+  $("tiles").style.height = "";
+  $("tiles").style.paddingLeft = Math.max(8, Math.round(g.gap * .4)) + "px";
+  $("tilebody").style.minHeight = Math.max(280, g.Hs - 72) + "px";
   for (const [side, el, list] of [["bull", $("hbull"), D.bull], ["bear", $("hbear"), D.bear]]) {
-    el.style.top = (side === "bull" ? 0 : half + 6) + "px"; el.style.height = half + "px";
-    el.innerHTML = COLS.map(([a, b], i) => {
+    el.style.top = "";
+    el.style.height = "";
+    el.innerHTML = specs.map(([a, b], i) => {
       let ranks = []; for (let r = a; r <= b; r++) ranks.push(r);
-      if (side === "bear") ranks.reverse();       // the weakest sit at the bottom, mirroring the strongest at the top
-      return `<div class="col" style="width:${widths[i] / tot * 100}%">${ranks.map(r => tileHTML(BY[list[r - 1]], i === 3)).join("")}</div>`;
+      if (side === "bear") ranks.reverse();
+      const bigCol = i === specs.length - 1;
+      return `<div class="col" style="flex:${widths[i]} 1 0;min-width:0">${ranks.map(r => tileHTML(BY[list[r - 1]], bigCol, g.compact)).join("")}</div>`;
     }).join("");
   }
   document.querySelectorAll(".tile[data-s]").forEach(t => {
@@ -346,7 +442,10 @@ function draw() {
   cv.width = g.W * dpr; cv.height = g.Hs * dpr;
   const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, g.W, g.Hs);
   const y0 = g.Y(0);
+  const chartClipR = g.tilesL - Math.max(6, Math.round(g.gap * .25));
   // axis and grid
+  x.save();
+  x.beginPath(); x.rect(Math.max(0, g.CH - 4), g.T, chartClipR - Math.max(0, g.CH - 4), g.B - g.T); x.clip();
   x.font = "10px JetBrains Mono"; x.fillStyle = "#6b7385"; x.strokeStyle = C.grid; x.lineWidth = 1;
   [5, 3, 2, 1, .5, .2, 0, -.2, -.5, -.75, -1, -1.5, -2, -3, -5].filter(v => v <= g.hiV + 1e-9 && v >= g.loV - 1e-9).forEach(v => {
     const y = g.Y(v); x.beginPath(); x.moveTo(g.L, y); x.lineTo(g.chartR, y); x.stroke(); x.fillText((v > 0 ? "+" : "") + v, g.CH + 6, y + 3);
@@ -354,7 +453,7 @@ function draw() {
   for (let m = 45; m < g.nm; m += 60) { const xx = g.X(m); x.beginPath(); x.moveTo(xx, g.T); x.lineTo(xx, g.B); x.stroke(); }
   [["09:15", 0], ["10:00", 45], ["11:00", 105], ["12:00", 165], ["13:00", 225], ["14:00", 285], ["15:00", 345]].forEach(([t, m]) => { if (m < g.nm - 20) x.fillText(t, g.X(m) - 14, g.Hs - 4); });
   const tnow = new Date().toLocaleTimeString("en-GB", {timeZone: TZ, hour: "2-digit", minute: "2-digit"});
-  x.fillStyle = C.ink; x.fillText(tnow, g.chartR - 16, g.Hs - 4);
+  x.fillStyle = C.ink; x.fillText(tnow, Math.min(g.chartR - 16, chartClipR - 40), g.Hs - 4);
   // side bar: green above zero, red below
   x.fillStyle = C.up; x.fillRect(g.L - 6, g.T, 2, y0 - g.T); x.fillStyle = C.down; x.fillRect(g.L - 6, y0, 2, g.B - y0);
   // stock lines
@@ -407,6 +506,7 @@ function draw() {
   if (bear.length) brk(rows[rows.length - Math.min(20, bear.length)], rows[rows.length - 1]);
   x.font = "9.5px JetBrains Mono"; x.fillStyle = "#6b7385";
   x.fillText(String(D.stocks.length), g.wfL - 24, y0 - 3); x.fillText(String(bear.length), g.wfR + 3, y0 - 3);
+  x.restore();
   // connectors from each of the 40 bars to its tile
   CONN = [];
   const st = $("stage").getBoundingClientRect();
@@ -424,9 +524,10 @@ function draw() {
   }
   x.setLineDash([]);
   // the zero line: across the chart, then an S-curve to the gap between the bullish and bearish tiles
-  const divY = (g.Hs) / 2;
+  const divY = g.Hs / 2;
   x.strokeStyle = "#2c3e8f"; x.lineWidth = 1.6; x.beginPath(); x.moveTo(g.L, y0); x.lineTo(g.wfR, y0);
-  const cx = (g.wfR + g.tilesL) / 2; x.bezierCurveTo(cx, y0, cx, divY, g.tilesL, divY); x.lineTo(g.W, divY); x.stroke();
+  const cx = (g.wfR + g.tilesL) / 2; x.bezierCurveTo(cx, y0, cx, divY, g.tilesL, divY); x.stroke();
+  x.strokeStyle = "rgba(44,62,143,.35)"; x.lineWidth = 1; x.beginPath(); x.moveTo(g.tilesL, divY); x.lineTo(g.W - 2, divY); x.stroke();
   [[g.X(Math.min(g.nm * .55, 200)), y0], [g.wfL, y0], [g.wfR, y0], [g.tilesL, divY]].forEach(([a, b]) => { x.fillStyle = "#2c3e8f"; x.beginPath(); x.arc(a, b, 3, 0, 7); x.fill(); });
   // the hovered stock's own connector, even when it is not in the top 20
   if (H && H.type === "stock") {
@@ -479,7 +580,6 @@ function beads() {
     el.innerHTML = `${txt} <b>${esc(s.name)}</b> <span class="${s.pct >= 0 ? "up" : "down"}">${pc(s.pct)}</span> ${arrow}`;
   };
   dia(lag, $("lagl"), "LAGGING SECTOR", '<span class="down">↘</span>'); dia(lead, $("leadl"), '<span class="up">↗</span> LEADING SECTOR', "");
-  $("counts").style.left = (W + 6) + "px";
 }
 
 // ---------- hover: one stock or one sector ----------
@@ -540,7 +640,7 @@ async function load() {
     const m = nowMin();
     nd.stocks.forEach(s => { const p = (PATHS[s.sym] = PATHS[s.sym] || []); if (p.length && p.at(-1)[0] >= m) p[p.length - 1] = [p.at(-1)[0], s.from_open]; else p.push([m, s.from_open]); s.path = p; });
     D = nd;
-    $("live").innerHTML = (D.market === "open" ? '<span class="dot"></span>LIVE · ' : `MARKET ${esc(D.market).toUpperCase()} · `) + new Date(D.time).toLocaleTimeString("en-GB", {timeZone: TZ}) + (D.errors ? ' <span class="down">· retrying</span>' : "");
+    $("live").innerHTML = marketLivePrefix(D.market) + new Date(D.time).toLocaleTimeString("en-GB", {timeZone: TZ}) + (D.errors ? ' <span class="down">· retrying</span>' : "");
     if (!document.querySelector("#modal[style*=flex]")) render();
   } catch (e) { $("live").textContent = "server not reachable"; }
 }
@@ -643,7 +743,7 @@ $("mlay").onclick = e => { const k = e.target.dataset.l; if (k) { LAY[k] = !LAY[
 async function loadChart() {
   bar();
   const s = BY[MSYM], ix = D && D.indices[MSYM];
-  $("mname").textContent = MSYM;
+  $("mname").textContent = isIdx(MSYM) ? idxTitle(MSYM) : MSYM;
   $("msub").textContent = s ? `${s.sector} · ${s.side === "bull" ? "BULLISH" : "BEARISH"} #${s.rank} OF ${s.side === "bull" ? D.bull.length : D.bear.length}` : ix ? "INDEX" : "";
   $("mbox").style.borderLeftColor = (s ? s.pct : ix ? ix.pct : 0) >= 0 ? "var(--up)" : "var(--down)";
   $("mlv").innerHTML = '<div class="muted">Loading…</div>';
@@ -660,7 +760,8 @@ async function loadChart() {
     new ResizeObserver(() => MC.applyOptions({width: $("mc").clientWidth, height: $("mc").clientHeight})).observe($("mc"));
     requestAnimationFrame(over);
   }
-  TR = null; SMK = []; MS.setMarkers([]);
+  TR = LAY.trades ? {sym: MSYM, _loading: true} : null; SMK = []; MS.setMarkers([]);
+  if (LAY.trades) tpanel();
   MS.setData(d.candles.map(({volume, ...c}) => c));
   MS.priceScale().applyOptions({autoScale: true}); MC.priceScale("right").applyOptions({autoScale: true});
   const n = d.candles.length; MC.timeScale().setVisibleLogicalRange({from: Math.max(0, n - ({"1m": 220, "5m": 150, "15m": 130, "60m": 120, "1d": 200}[MTF])), to: n + 6});
@@ -743,28 +844,45 @@ async function tload() {
   tscale(); tbtn(LAY.trades);
   if (!LAY.trades) { TSEQ++; TR = null; tpanel(); tmarks(); return; }
   const seq = ++TSEQ, sym = MSYM, tf = MTF, idx = isIdx(sym);
+  TR = {sym, _loading: true};
+  tpanel();
   try {
-    if (idx && !TLIST) TLIST = (await (await fetch(api("/api/lab/summary"))).json()).list || [];
-    if (!idx && !SLIST) { const s = await (await fetch(api("/api/lab/swing"))).json(); SLIST = s.list || []; SEXITS = s.exits || {}; }
+    const [sum, sw] = await Promise.all([
+      idx && !TLIST ? fetch(api("/api/lab/summary")).then(r => r.json()) : Promise.resolve(null),
+      !idx && !SLIST ? fetch(api("/api/lab/swing")).then(r => r.json()) : Promise.resolve(null),
+    ]);
+    if (sum?.list) TLIST = sum.list;
+    if (sw) { SLIST = sw.list || []; SEXITS = sw.exits || {}; }
     const list = (idx ? TLIST : SLIST) || [];
     if (TSTRAT !== "candidate" && !list.includes(TSTRAT)) TSTRAT = "candidate";
     if (TEXIT && !(idx ? ["rr15", "rr2", "rr3", "trail", "eod"].includes(TEXIT) : SEXITS[TEXIT])) TEXIT = "";
     tsel(idx);
-    const q = new URLSearchParams({sym, tf, strat: TSTRAT === "candidate" ? "" : TSTRAT, exit: TEXIT});
-    const r = await (await fetch(api("/api/lab/trades?" + q))).json();
-    if (seq !== TSEQ || sym !== MSYM) return;            // a newer chart was opened meanwhile
+  const q = new URLSearchParams({sym, tf, strat: TSTRAT === "candidate" ? "" : TSTRAT, exit: TEXIT});
+    const r = await (await fetch(api("/api/lab/trades?" + q), {signal: AbortSignal.timeout(90000)})).json();
+    if (seq !== TSEQ || sym !== MSYM) return;
+    r.sym = r.sym || sym;
+    r.trades = r.trades || [];
     if (!TR || TR.sym !== r.sym || TR.strat !== r.strat || TR.exit !== r.exit) TT0 = performance.now();
     TR = r;
-  } catch (e) { if (seq === TSEQ) TR = {trades: [], note: "Strategy lab is not answering."}; }
-  tpanel(); tmarks();
-  // room on the right so a triggered / open trade's risk:reward box is not squeezed against the price axis
-  if (MC) MC.timeScale().applyOptions({rightOffset: LAY.trades && TR && (TR.trades || []).some(t => t.status !== "CLOSED") ? 18 : 6});
+    if (TR.note && /loading|retry|yahoo/i.test(TR.note) && !(TR.trades || []).length) {
+      setTimeout(() => { if (seq === TSEQ && sym === MSYM && LAY.trades) tload(); }, 3500);
+    }
+  } catch (e) {
+    if (seq === TSEQ && sym === MSYM) {
+      TR = {sym, trades: [], note: e?.name === "TimeoutError" ? "Trades request timed out — try again." : "Strategy lab is not answering."};
+    }
+  } finally {
+    if (seq === TSEQ && sym === MSYM) {
+      tpanel(); tmarks();
+      if (MC) MC.timeScale().applyOptions({rightOffset: LAY.trades && TR && (TR.trades || []).some(t => t.status !== "CLOSED") ? 18 : 6});
+    }
+  }
 }
 function tsel(idx) {
   const list = (idx ? TLIST : SLIST) || [];
-  $("tstrat").innerHTML = (idx ? `<option value="candidate">★ Nifty intraday · Index ORB</option>` : `<option value="candidate">★ Swing system · VCP</option>`) +
+  $("tstrat").innerHTML = (idx ? `<option value="candidate">${IX_ORB_OPT}</option>` : `<option value="candidate">★ Swing system · VCP</option>`) +
     list.map(s => `<option value="${esc(s)}">${idx ? "Intraday · " : "Swing · "}${esc(s)}</option>`).join("");
-  $("texit").innerHTML = '<option value="">Default exit</option>' + (idx ? [["rr15", "Target 1.5R"], ["rr2", "Target 2R"], ["rr3", "Target 3R"], ["trail", "Trailing stop"], ["eod", "Hold to 15:15"]] : Object.entries(SEXITS))
+  $("texit").innerHTML = '<option value="">Default exit</option>' + (idx ? [["rr15", "Target 1.5R"], ["rr2", "Target 2R"], ["rr3", "Target 3R"], ["trail", "Trailing stop"], ["eod", EOD_EXIT]] : Object.entries(SEXITS))
     .map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("");
   $("tstrat").value = TSTRAT; $("texit").value = TEXIT;
 }
@@ -852,18 +970,23 @@ function tpanel() {
     el.querySelector(".ton").onclick = () => { LAY.trades = true; tload(); };
     return;
   }
-  if (!TR || TR.sym !== MSYM) { el.innerHTML = '<div class="tt"><span>TRADES</span></div><div class="muted" style="font-size:11px;margin-top:4px">Loading…</div>'; return; }
-  const head = `<div class="tt"><span>${TR.swing ? "SWING SYSTEM" : IX_LABEL}</span><span>${TR.cost_pct ? "after " + TR.cost_pct + "% costs" : ""}</span></div>`;
-  if (TR.note || TR.error) { el.innerHTML = head + `<div class="muted" style="font-size:11px;margin-top:4px">${esc(TR.note || TR.error)}</div>`; return; }
-  const s = TR.summary || {}, list = TR.trades.map((t, i) => [t, i]).reverse();
+  if (!TR || TR.sym !== MSYM || TR._loading) { el.innerHTML = `<div class="tt"><span>${isIdx(MSYM) ? IX_LABEL : "TRADES"}</span></div><div class="muted" style="font-size:11px;margin-top:4px">Loading…</div>`; return; }
+  const tradeLbl = TR.swing || !isIdx(MSYM) ? "SWING SYSTEM" : IX_LABEL;
+  const head = `<div class="tt"><span>${tradeLbl}</span><span>${TR.cost_pct ? "after " + TR.cost_pct + "% costs" : ""}</span></div>`;
+  if (TR.note || TR.error) {
+    el.innerHTML = head + `<div class="muted" style="font-size:11px;margin-top:4px">${esc(TR.note || TR.error)}</div><div class="warn" style="margin-top:6px">${LAB_DISCLAIMER}</div>`;
+    return;
+  }
+  const s = TR.summary || {}, list = (TR.trades || []).map((t, i) => [t, i]).reverse();
   const tm = t => new Date(t * 1000).toLocaleString(LOCALE, TR.swing ? {timeZone: TZ, day: "2-digit", month: "short", year: "2-digit"} : {timeZone: TZ, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"});
   const hold = TR.days_held && TR.days_held.length ? Math.round(TR.days_held.reduce((a, b) => a + b, 0) / TR.days_held.length) : null;
-  el.innerHTML = head + `<div class="tn">${TR.candidate ? "★ " : ""}${esc(TR.strat)} <span class="muted">· ${TR.swing ? "exit " + esc(TR.exit_name) : ({rr15: "target 1.5R", rr2: "target 2R", rr3: "target 3R", trail: "trailing stop", eod: "hold to 15:15"})[TR.exit]}</span></div>
+  const exitLbl = {rr15: "target 1.5R", rr2: "target 2R", rr3: "target 3R", trail: "trailing stop", eod: EOD_EXIT.toLowerCase()};
+  el.innerHTML = head + `<div class="tn">${TR.candidate ? "★ " : ""}${esc(TR.strat)} <span class="muted">· ${TR.swing ? "exit " + esc(TR.exit_name) : (exitLbl[TR.exit] || "default exit")}</span></div>
     ${TR.swing ? tstate(TR.state) : ""}
     <div class="ts"><div>Trades<b>${s.n || 0}</b></div><div>Win rate<b>${s.win != null ? s.win + "%" : "–"}</b></div><div>Net<b class="${(s.totR || 0) >= 0 ? "up" : "down"}">${(s.totR || 0) > 0 ? "+" : ""}${s.totR || 0}R</b></div>
       ${TR.swing ? `<div>Sum of trades<b class="${(s.pct || 0) >= 0 ? "up" : "down"}">${(s.pct || 0) > 0 ? "+" : ""}${s.pct || 0}%</b></div><div>Avg / trade<b class="${(s.avgR || 0) >= 0 ? "up" : "down"}">${s.avgR != null ? (s.avgR > 0 ? "+" : "") + s.avgR + "R" : "–"}</b></div><div>Avg hold<b>${hold != null ? hold + "d" : "–"}</b></div>` : ""}</div>
     <div class="tl">${list.map(([t, i]) => `<div class="tr ${t.status !== "CLOSED" ? "live" : ""}" data-i="${i}"><span>${tm(t.t_in)} <b class="${t.side > 0 ? "up" : "down"}">${t.side > 0 ? "LONG" : "SHORT"}</b></span><span>${t.status === "CLOSED" ? `${t.p_in} → ${t.p_out} <b class="${t.R > 0 ? "up" : "down"}">${t.R > 0 ? "+" : ""}${t.R}R${t.pct != null ? ` ${t.pct > 0 ? "+" : ""}${t.pct}%` : ""}</b>` : `<b style="color:#2563eb">${t.status}</b> ${t.p_in} · SL ${t.stop}`}</span></div>`).join("") || '<div class="muted" style="font-size:11px;margin:4px 0">No trades for this strategy in the history.</div>'}</div>
-    ${TR.swing ? `<div class="warn" style="background:#e8f6ee;color:#17603a">Backtest of fixed rules on your own data, after delivery costs. Past results do not predict future returns. Not a recommendation: decide for yourself.</div>` : `<div class="warn">Nifty intraday: paper trading only. It was about break-even over 3 years after costs.</div>`}`;
+    ${TR.swing ? `<div class="warn" style="background:#e8f6ee;color:#17603a">Backtest of fixed rules on your own data, after delivery costs. Past results do not predict future returns. Not a recommendation: decide for yourself.</div>` : `<div class="warn">${LAB_DISCLAIMER}</div>`}`;
   el.querySelectorAll(".tr").forEach(r => {
     const t = TR.trades[+r.dataset.i];
     if (MD && MD.candles.length && t.t_in < MD.candles[0].time) { r.style.opacity = .55; r.title = "Older than this chart's history"; }
@@ -881,12 +1004,11 @@ async function rload() {
   if (!MSYM || isIdx(MSYM)) { el.innerHTML = ""; RPT = null; return; }
   if (RPT && RPT.sym === MSYM) return;
   const seq = ++RSEQ, sym = MSYM;
-  if (MARKET === "us") { el.innerHTML = `<div class="rp"><div class="muted">Research notes are not available for US stocks yet.</div></div>`; return; }
-  el.innerHTML = `<div class="rp"><div class="rp-load"><span class="rp-spin"></span>Building the research note for <b>${esc(sym)}</b> from NSE filings… (first time takes up to 20 s)</div></div>`;
+  el.innerHTML = `<div class="rp"><div class="rp-load"><span class="rp-spin"></span>Building the research note for <b>${esc(sym)}</b>${MARKET === "us" ? " from Yahoo…" : " from NSE filings…"} (first time takes up to 20 s)</div></div>`;
   try {
     const r = await (await fetch(api("/api/research?sym=" + encodeURIComponent(sym)))).json();
     if (seq !== RSEQ || sym !== MSYM) return;
-    if (r.error) { el.innerHTML = ""; return; }
+    if (r.error) { el.innerHTML = `<div class="rp"><div class="muted">${esc(r.error)}</div></div>`; return; }
     RPT = r; rdraw();
   } catch (e) { if (seq === RSEQ) el.innerHTML = '<div class="rp"><div class="muted">Research note unavailable right now.</div></div>'; }
 }
@@ -898,18 +1020,24 @@ function ring(score, grade) {
     <text x="42" y="58" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6b7385" font-family="Inter">OUT OF 100</text></svg>
     <div class="rp-grade" style="color:${col}">${esc(grade || "")}</div>`;
 }
-function qchart(rs) {
-  if (!rs.length) return '<div class="muted">No quarterly results filed with NSE.</div>';
+function qchart(rs, us) {
+  if (!rs.length) return `<div class="muted">No quarterly results${us ? " from Yahoo" : " filed with NSE"}.</div>`;
   const W = 320, H = 120, n = rs.length, bw = W / n, mx = Math.max(...rs.map(x => x.income || 0), 1), pm = Math.max(...rs.map(x => Math.abs(x.profit || 0)), 1);
-  const bars = rs.map((x, i) => { const h = (x.income || 0) / mx * (H - 38); return `<rect x="${i * bw + bw * .16}" y="${H - 18 - h}" width="${bw * .68}" height="${h}" rx="2" fill="#dbe5f7" class="rp-bar" style="animation-delay:${i * .05}s"><title>${x.label}: income ₹${rf(x.income)} cr</title></rect>`; }).join("");
+  const u = (v) => us ? "$" + rf(v, 0) + "M" : "₹" + rf(v) + " cr";
+  const bars = rs.map((x, i) => { const h = (x.income || 0) / mx * (H - 38); return `<rect x="${i * bw + bw * .16}" y="${H - 18 - h}" width="${bw * .68}" height="${h}" rx="2" fill="#dbe5f7" class="rp-bar" style="animation-delay:${i * .05}s"><title>${x.label}: revenue ${u(x.income)}</title></rect>`; }).join("");
   const pts = rs.map((x, i) => x.profit == null ? null : [i * bw + bw / 2, H - 18 - (x.profit > 0 ? x.profit / pm * (H - 46) : 0) - 4, x]).filter(Boolean);
   const line = pts.length > 1 ? `<polyline points="${pts.map(p => p[0] + "," + p[1]).join(" ")}" fill="none" stroke="#16a34a" stroke-width="2" class="rp-line"/>` : "";
-  const dots = pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${r.profit >= 0 ? "#16a34a" : "#dc2626"}"><title>${r.label}: profit ₹${rf(r.profit)} cr</title></circle>`).join("");
+  const dots = pts.map(([x, y, row]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${row.profit >= 0 ? "#16a34a" : "#dc2626"}"><title>${row.label}: profit ${u(row.profit)}</title></circle>`).join("");
   const labs = rs.map((x, i) => `<text x="${i * bw + bw / 2}" y="${H - 5}" text-anchor="middle" font-size="9" fill="#8a93a6">${x.label}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="rp-q">${bars}${line}${dots}${labs}</svg><div class="rp-leg"><i style="background:#dbe5f7"></i>Income (bars) <i style="background:#16a34a;height:3px"></i>Profit (line) · ₹ crore, from NSE filings</div>`;
+  const leg = us ? "Revenue (bars) · Profit (line) · $ millions, from Yahoo" : "Income (bars) · Profit (line) · ₹ crore, from NSE filings";
+  return `<svg viewBox="0 0 ${W} ${H}" class="rp-q">${bars}${line}${dots}${labs}</svg><div class="rp-leg"><i style="background:#dbe5f7"></i>${leg}</div>`;
 }
 function rdraw() {
-  const r = RPT, el = $("rpt"), t = r.ttm || {}, sec = r.sector_strength || {}, tech = r.tech || {};
+  const r = RPT, el = $("rpt"), t = r.ttm || {}, sec = r.sector_strength || {}, tech = r.tech || {}, rUs = MARKET === "us";
+  const mcapF = v => v == null ? "–" : rUs ? "$" + rf(v, 1) + "B" : "₹" + rf(v) + " cr";
+  const amtF = v => v == null ? "–" : rUs ? "$" + rf(v, 0) + "M" : "₹" + rf(v) + " cr";
+  const bench3m = rUs ? "S&P 500" : "Nifty";
+  const rngCur = rUs ? "$" : "₹";
   const sc = Object.entries(r.scores || {}).filter(([, v]) => v != null);
   const bar = v => `<div class="rp-sb"><i style="width:${v * 10}%;background:${v >= 7 ? "#16a34a" : v >= 5 ? "#d97706" : "#dc2626"}"></i></div>`;
   const lo = r.low52, hi = r.high52, pos = lo && hi && r.ltp ? Math.max(0, Math.min(100, (r.ltp - lo) / (hi - lo) * 100)) : null;
@@ -932,23 +1060,23 @@ function rdraw() {
       ${r.wiki ? `<p class="rp-wiki">${esc(r.wiki.text)} ${r.wiki.url ? `<a href="${esc(r.wiki.url)}" target="_blank" rel="noopener">Wikipedia ↗</a>` : ""}</p>` : ""}</div>
 
     <div class="rp-grid">
-      <div class="rp-card"><div class="h">RESULTS · LAST ${r.results.length} QUARTERS</div>${qchart(r.results)}
-        <div class="rp-kv"><div>12-month income<b>₹${rf(t.income)} cr</b></div><div>12-month profit<b class="${(t.profit || 0) >= 0 ? "up" : "down"}">₹${rf(t.profit)} cr</b></div>
-          <div>Profit on ₹100 sales<b>₹${rf(t.margin, 1)}</b><span>typical ~₹${t.norm}</span></div><div>Income growth<b class="${(t.g_inc || 0) >= 0 ? "up" : "down"}">${rsg(t.g_inc)}%</b><span>vs a year ago</span></div>
+      <div class="rp-card"><div class="h">RESULTS · LAST ${r.results.length} QUARTERS</div>${qchart(r.results, rUs)}
+        <div class="rp-kv"><div>12-month revenue<b>${amtF(t.income)}</b></div><div>12-month profit<b class="${(t.profit || 0) >= 0 ? "up" : "down"}">${amtF(t.profit)}</b></div>
+          <div>Profit margin<b>${rf(t.margin, 1)}%</b><span>typical ~${t.norm}%</span></div><div>Revenue growth<b class="${(t.g_inc || 0) >= 0 ? "up" : "down"}">${rsg(t.g_inc)}%</b><span>vs a year ago</span></div>
           <div>Profit growth<b class="${(t.g_pat || 0) >= 0 ? "up" : "down"}">${rsg(t.g_pat)}%</b><span>vs a year ago</span></div><div>Profitable quarters<b>${t.profit_q} of ${t.n_q}</b></div></div></div>
 
       <div class="rp-card"><div class="h">FINANCES & VALUATION</div>
-        <div class="rp-kv"><div>Market value<b>₹${rf(r.mcap_cr)} cr</b></div><div>Price ÷ yearly profit (P/E)<b>${rf(r.pe, 1)}×</b><span>sector ~${rf(r.sector_pe, 1)}×</span></div>
-          ${r.financial ? `<div>Debt check<b>n/a</b><span>banks & lenders borrow by design</span></div>` : `<div>Debt ÷ own capital<b class="${(r.balance.de ?? 0) < 1 ? "up" : "down"}">${rf(r.balance.de, 2)}×</b><span>last detailed filing ${esc(r.balance.as_of || "–")} · own business</span></div>`}
-          <div>Delivery today<b>${rf(r.delivery, 1)}%</b><span>shares actually taken home</span></div></div>
+        <div class="rp-kv"><div>Market value<b>${mcapF(r.mcap_cr)}</b></div><div>Price ÷ yearly profit (P/E)<b>${rf(r.pe, 1)}×</b><span>sector ~${rf(r.sector_pe, 1)}×</span></div>
+          ${r.financial ? `<div>Debt check<b>n/a</b><span>banks & lenders borrow by design</span></div>` : `<div>Debt ÷ equity<b class="${(r.balance.de ?? 0) < 1 ? "up" : "down"}">${rf(r.balance.de, 2)}×</b><span>${esc(r.balance.as_of || "–")}</span></div>`}
+          ${!rUs ? `<div>Delivery today<b>${rf(r.delivery, 1)}%</b><span>shares actually taken home</span></div>` : ""}</div>
         ${peVs ? `<div class="rp-gl"><span>Cheaper than sector</span><span>Same</span><span>Costlier</span></div><div class="rp-g"><i style="left:${Math.max(2, Math.min(98, (peVs - .4) / 1.6 * 100))}%"></i></div>` : ""}
-        ${pos != null ? `<div class="h" style="margin-top:10px">52-WEEK RANGE</div><div class="rp-rg"><span>₹${rf(lo, 1)}</span><div><i style="left:${pos}%"></i></div><span>₹${rf(hi, 1)}</span></div>` : ""}
-        <div class="rp-kv" style="margin-top:6px"><div>1-year return<b class="${(tech.ret1y || 0) >= 0 ? "up" : "down"}">${rsg(tech.ret1y, 1)}%</b></div><div>vs Nifty (3 months)<b class="${(tech.rs63 || 0) >= 0 ? "up" : "down"}">${rsg(tech.rs63, 1)}</b></div></div></div>
+        ${pos != null ? `<div class="h" style="margin-top:10px">52-WEEK RANGE</div><div class="rp-rg"><span>${rngCur}${rf(lo, rUs ? 2 : 1)}</span><div><i style="left:${pos}%"></i></div><span>${rngCur}${rf(hi, rUs ? 2 : 1)}</span></div>` : ""}
+        <div class="rp-kv" style="margin-top:6px"><div>1-year return<b class="${(tech.ret1y || 0) >= 0 ? "up" : "down"}">${rsg(tech.ret1y, 1)}%</b></div><div>vs ${bench3m} (3 months)<b class="${(tech.rs63 || 0) >= 0 ? "up" : "down"}">${rsg(tech.rs63, 1)}</b></div></div></div>
 
       <div class="rp-card"><div class="h">INDUSTRY · ${esc(r.basic || r.industry || "")}</div>
         <p class="rp-p">${esc(r.what)}</p>
-        <div class="rp-kv"><div>${esc(sec.sector || "Sector")} · 3 months<b class="${(sec.sector_3m || 0) >= 0 ? "up" : "down"}">${rsg(sec.sector_3m, 1)}%</b></div><div>Nifty · 3 months<b class="${(sec.nifty_3m || 0) >= 0 ? "up" : "down"}">${rsg(sec.nifty_3m, 1)}%</b></div></div>
-        ${r.peers.length ? `<table class="rp-t"><tr><th>Peers</th><th>Value ₹ cr</th><th>P/E</th></tr>${r.peers.map(p => `<tr data-s="${esc(p.sym)}"><td><b>${esc(p.sym)}</b> <span class="muted">${esc(p.name)}</span></td><td>${rf(p.mcap_cr)}</td><td>${rf(p.pe, 1)}</td></tr>`).join("")}</table>` : ""}</div>
+        <div class="rp-kv"><div>${esc(sec.sector || "Sector")} · 3 months<b class="${(sec.sector_3m || 0) >= 0 ? "up" : "down"}">${rsg(sec.sector_3m, 1)}%</b></div><div>${bench3m} · 3 months<b class="${(sec.nifty_3m || 0) >= 0 ? "up" : "down"}">${rsg(sec.nifty_3m, 1)}%</b></div></div>
+        ${r.peers.length ? `<table class="rp-t"><tr><th>Peers</th><th>Value ${rUs ? "$B" : "₹ cr"}</th><th>P/E</th></tr>${r.peers.map(p => `<tr data-s="${esc(p.sym)}"><td><b>${esc(p.sym)}</b> <span class="muted">${esc(p.name)}</span></td><td>${rUs ? rf(p.mcap_cr, 1) : rf(p.mcap_cr)}</td><td>${rf(p.pe, 1)}</td></tr>`).join("")}</table>` : ""}</div>
 
       <div class="rp-card"><div class="h">ECONOMY · WHAT MOVES THIS BUSINESS</div>
         ${r.economy.map(e => `<div class="rp-ec"><div><b>${esc(e.name)}</b> <span class="muted">· ${effInr(e)}</span><div class="muted">${esc(e.why)}</div></div>
@@ -956,7 +1084,7 @@ function rdraw() {
     </div>
 
     <div class="rp-swot">${[["Strengths", "s"], ["Weaknesses", "w"], ["Opportunities", "o"], ["Threats", "t"]].map(([k, c]) => `<div class="rp-sw ${c}"><div class="h">${k.toUpperCase()}</div><ul>${(sw[k] || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div>
-    <div class="rp-foot">Rules-based note built from ${esc(r.sources.join(" · "))}. The score weighs business ${r.weights.Business}, growth ${r.weights.Growth}, profitability ${r.weights.Profitability}, financial health ${r.weights["Financial health"]}, valuation ${r.weights.Valuation}, industry & economy ${r.weights["Industry & economy"]}, momentum ${r.weights.Momentum}. Debt figures come from NSE's older detailed filing (date shown). Not investment advice.</div>
+    <div class="rp-foot">Rules-based note built from ${esc(r.sources.join(" · "))}. The score weighs business ${r.weights.Business}, growth ${r.weights.Growth}, profitability ${r.weights.Profitability}, financial health ${r.weights["Financial health"]}, valuation ${r.weights.Valuation}, industry & economy ${r.weights["Industry & economy"]}, momentum ${r.weights.Momentum}. Not investment advice.</div>
   </div>`;
   el.querySelectorAll(".rp-t tr[data-s]").forEach(tr => tr.onclick = () => { MSYM = tr.dataset.s; typeof loadChart === "function" ? loadChart() : mload(); });
 }

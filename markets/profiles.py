@@ -27,6 +27,9 @@ PROFILES = {
         "default_sector": "Technology",
         "tz": "America/New_York",
         "session": ((9, 30), (16, 0)),
+        # Extended cash session window (~23h): 04:00 ET → 03:00 ET next day (1h maintenance gap).
+        "session_extended": {"open": (4, 0), "close": (3, 0), "overnight": True},
+        "replay_minutes": 1380,
         "data_dir": ROOT / "data" / "us",
         "yahoo_suffix": "",
         "news_gl": ("en-US", "US", "US:en"),

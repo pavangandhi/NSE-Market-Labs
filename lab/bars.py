@@ -22,7 +22,7 @@ ROOT = M.DATA / "bars"
 INDICES = dict(_INDICES_IN)
 _SUFFIX = ".NS"
 _SESSION = (555, 930)
-RANGE = {"5m": "60d", "60m": "730d", "1d": "5y"}
+RANGE = {"1m": "5d", "5m": "60d", "15m": "60d", "60m": "730d", "1d": "5y"}
 
 
 def yahoo(sym):
@@ -47,7 +47,11 @@ def universe():
 
 def download(sym, tf):
     y = urllib.parse.quote(yahoo(sym))
-    d = _clock.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{y}?interval={tf}&range={RANGE[tf]}", 30)["chart"]["result"][0]
+    raw = _clock.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{y}?interval={tf}&range={RANGE[tf]}", 30)
+    res = (raw.get("chart") or {}).get("result") or []
+    if not res:
+        raise ValueError(f"no Yahoo chart data for {y} ({tf})")
+    d = res[0]
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
                       index=pd.to_datetime(d["timestamp"], unit="s", utc=True).tz_convert(_clock.IST)).dropna(subset=["open", "high", "low", "close"])
@@ -79,7 +83,9 @@ def load(sym, tf):
     return pd.read_pickle(p) if p.exists() else None
 
 
-def fetch_all(syms, tfs=("5m", "60m", "1d"), fresh_hours=6, log=print):
+def fetch_all(syms, tfs=("5m", "60m", "1d"), fresh_hours=6, log=print, market_id=None):
+    from .market_env import market_context
+
     done = 0
     for i, s in enumerate(syms):
         for tf in tfs:
@@ -88,7 +94,11 @@ def fetch_all(syms, tfs=("5m", "60m", "1d"), fresh_hours=6, log=print):
                 continue
             for attempt in range(4):
                 try:
-                    save(s, tf, download(s, tf))
+                    if market_id:
+                        with market_context(market_id):
+                            save(s, tf, download(s, tf))
+                    else:
+                        save(s, tf, download(s, tf))
                     done += 1
                     break
                 except Exception as e:

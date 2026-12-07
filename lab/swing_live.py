@@ -221,7 +221,7 @@ def summary():
     try:
         s = json.loads(_out().read_text())
     except Exception:
-        s = {"error": "run: python -m lab.setup"}
+        s = {"error": "Swing backtest summary is still building. Radar and chart overlays may work without it.", "building": True}
     # on a fresh install the backtest runs before the company classification exists: redo the stock profile once it does
     prof = s.get("profile") or {}
     if prof and all(r.get("k") in ("Other", "Unknown") for r in (prof.get("Sector", []) + prof.get("Company size", []))) \

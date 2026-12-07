@@ -94,15 +94,28 @@ def _f(x):
 
 def quote_yahoo(sym):
     y = yahoo_symbol(PROF, sym)
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1d&range=5d", 15)["chart"]["result"][0]
+    raw = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1d&range=5d", 15)
+    res = (raw.get("chart") or {}).get("result") or []
+    if not res:
+        raise ValueError(f"no quote chart for {y}")
+    d = res[0]
     meta = d["meta"]
     return {"pe": _f(meta.get("trailingPE")), "mcap": _f(meta.get("marketCap")), "high52": _f(meta.get("fiftyTwoWeekHigh")),
             "low52": _f(meta.get("fiftyTwoWeekLow")), "name": meta.get("shortName") or meta.get("symbol"),
             "ltp": meta.get("regularMarketPrice"), "pct": None, "fetched": time.time()}
 
 
+def _read_json(path, default):
+    try:
+        if path.exists() and path.stat().st_size > 0:
+            return json.loads(path.read_text())
+    except Exception:
+        pass
+    return default
+
+
 def build_classification(log=print):
-    cls = json.loads(CLS.read_text()) if CLS.exists() else {}
+    cls = _read_json(CLS, {})
     todo = [s for s in U["list"] if s not in cls or time.time() - cls[s].get("fetched", 0) > 7 * 86400]
     base = {s: U["list"][s] for s in U["list"]}
     for s, c in base.items():
@@ -128,7 +141,11 @@ def build_classification(log=print):
 
 
 def yahoo_daily(y):
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1d&range=1y")["chart"]["result"][0]
+    raw = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1d&range=1y")
+    res = (raw.get("chart") or {}).get("result") or []
+    if not res:
+        raise ValueError(f"no daily chart for {y}")
+    d = res[0]
     o = d["indicators"]["quote"][0]
     return pd.DataFrame({"close": o["close"], "high": o["high"], "volume": o["volume"]},
                         index=pd.to_datetime(d["timestamp"], unit="s", utc=True).tz_convert(M.TZ).normalize().tz_localize(None)).dropna(subset=["close"])

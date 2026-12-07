@@ -22,7 +22,7 @@ from . import universe as U
 SPARK = "https://query2.finance.yahoo.com/v7/finance/spark?symbols={}&range=1d&interval=1m"
 DAYS = M.DATA / "days"
 DAYS.mkdir(exist_ok=True)
-S = {"indices": {}, "stocks": {}, "members": {}, "spark": {}, "focus": [], "focus_until": 0, "day": {"snaps": []},
+S = {"indices": {}, "stocks": {}, "members": {}, "spark": {}, "market_state": None, "focus": [], "focus_until": 0, "day": {"snaps": []},
      "time": None, "errors": 0, "slow_until": 0}
 LOCK = threading.Lock()
 
@@ -93,7 +93,7 @@ def spark(symbols):
             m = r["meta"]
             cl = pd.Series(r["indicators"]["quote"][0]["close"], index=pd.to_datetime(r["timestamp"], unit="s", utc=True)).dropna()
             out[res["symbol"]] = {"ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"), "time": m.get("regularMarketTime"),
-                                  "closes": cl}
+                                  "closes": cl, "market_state": m.get("marketState")}
         time.sleep(0.08)
     return out
 
@@ -180,6 +180,9 @@ def run(log=print):
                 got = spark(ys)
                 with LOCK:
                     S["spark"].update(got)
+                    bench = U.YAHOO.get("NIFTY 50")
+                    if bench and got.get(bench):
+                        S["market_state"] = got[bench].get("market_state")
                 last["fast"] = time.time()
             record()
             S["time"] = datetime.now(timezone.utc).isoformat(timespec="seconds")

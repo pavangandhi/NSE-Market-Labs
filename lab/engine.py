@@ -17,11 +17,9 @@ MODES = ["rr1", "rr15", "rr2", "rr3", "be2", "trail", "scale", "eod"]
 
 
 def cost_frac(sym, notional=250000.0):
-    """Round-trip cost as a fraction of price for one intraday trade.
-    Stocks (MIS cash): brokerage min(Rs 20, 0.03%) per order, STT 0.025% on the sell, NSE txn 0.00297% x2,
-    SEBI 0.0001% x2, stamp 0.003% on the buy, GST 18% on brokerage+txn+SEBI, slippage 0.02% per side.
-    Index (futures): brokerage Rs 20 per order on ~Rs 15 lakh, STT 0.05% on the sell, txn 0.00173% x2,
-    stamp 0.002% on the buy, GST, slippage 0.01% per side."""
+    """Round-trip cost as a fraction of price for one intraday trade."""
+    if B._SUFFIX == "":
+        return 0.0008 if sym in INDEX_SYMS else 0.0012
     if sym in INDEX_SYMS:
         brok = 40 / 1.5e6
         txn, stt, stamp, slip = 2 * 0.0000173, 0.0005, 0.00002, 0.0002
@@ -47,10 +45,13 @@ def trend_mask(f, kind):
 
 
 def windows(f):
+    from . import bars as B
+
+    lo, hi = B._SESSION
     tf = f["tf"]
-    entry_ok = (f["mins"] >= 555 + tf) & (f["mins"] <= 870)            # 09:15+1 bar .. 14:30
-    # last bar whose close is at or before 15:15 (square off before the broker's MIS cut-off)
-    exit_idx = pd.Series(np.where(f["mins"] + tf <= 915, np.arange(f["n"]), -1)).groupby(f["day"]).max().values
+    entry_ok = (f["mins"] >= lo + tf) & (f["mins"] <= hi - 60)
+    exit_cut = hi - 15
+    exit_idx = pd.Series(np.where(f["mins"] + tf <= exit_cut, np.arange(f["n"]), -1)).groupby(f["day"]).max().values
     return entry_ok, exit_idx
 
 

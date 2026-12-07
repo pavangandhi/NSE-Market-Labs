@@ -14,12 +14,14 @@ import pandas as pd
 
 from markets.profiles import yahoo_symbol
 from markets.runtime import boot_all, get_market, list_markets
+from markets.session import resolve_status
 from sx import smc
 from lab.strategies import STRATEGIES
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8810
 _rt = contextvars.ContextVar("market_rt")
+_log_lock = threading.Lock()
 
 
 def _r():
@@ -325,7 +327,9 @@ def sector_view(name, rng):
 
 def stock_view(sym):
     U, L, N = _U(), _L(), _N()
+    prof = _p()
     sym = sym.upper()
+    listed = sym in (U.U.get("list") or {}) or sym in (U.U.get("cls") or {})
     c = U.U["cls"].get(sym) or {}
     q = {}
     try:
@@ -335,6 +339,34 @@ def stock_view(sym):
         q = {}
     c = {**c, **{k: v for k, v in q.items() if v is not None and k in ("delivery", "volume", "pe", "high52", "low52", "mcap", "name", "basic", "industry", "sector")}}
     row = stock_row(sym, c)
+    if row["ltp"] is None and not listed:
+        other = "in" if prof["id"] == "us" else "us"
+        return {
+            "sym": sym,
+            "missing": True,
+            "message": f"{sym} is not in the {prof['label']} stock universe ({prof['benchmark']}).",
+            "other_market": other,
+            "other_label": "India (NSE)" if other == "in" else "United States",
+            "default_sym": prof["default_sym"],
+        }
+    if row["ltp"] is None and listed:
+        return {
+            "sym": sym,
+            "loading_stock": True,
+            "message": "Price history for this symbol is still loading. This can take a few minutes on first start.",
+            "row": row,
+            "cls": {k: c.get(k) for k in ("sector", "industry", "basic", "pe", "mcap", "delivery", "high52", "low52", "name")},
+            "sector": None,
+            "peers": [],
+            "against": [],
+            "rank": None,
+            "lines": None,
+            "news": [],
+            "volume": {"today": None, "normal": None, "ratio": None},
+            "delivery": None,
+            "dma50": None,
+            "chart": None,
+        }
     sec = next((x for x in U.SECTORS if sym in sec_members(x)), None)
     peers = []
     if sec:
@@ -413,7 +445,8 @@ def tick(syms):
     out = {s: {"ltp": r2(L.price(s).get("ltp")), "pct": r2(L.price(s).get("pct"))} for s in syms}
     ix = {s["name"]: {"v": r2(L.index_value(s["index"]).get("pct")), "last": L.index_value(s["index"]).get("last")} for s in U.SECTORS}
     n = L.index_value(bench)
-    return {"stocks": out, "sectors": ix, "nifty": {"v": r2(n.get("pct")), "last": n.get("last")}, "time": L.S["time"], "market": M.market_status()}
+    return {"stocks": out, "sectors": ix, "nifty": {"v": r2(n.get("pct")), "last": n.get("last")}, "time": L.S["time"],
+            "market": resolve_status(M, L.S.get("market_state"))}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -439,77 +472,98 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"markets": list_markets()})
         token = _rt.set(get_market(q.get("market", "in")))
         prof = _p()
+        from lab.market_env import market_context
         try:
-            F, RS, LV, SW = _F(), _r().get("RS"), _r().get("LV"), _r().get("SW")
-            M, U, L = _M(), _U(), _L()
-            # Smart Money
-            if u.path == "/api/sm/live":
-                return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1"))
-            if u.path == "/api/sm/chart":
-                d = prof["sm_indices"]
-                default_ix = next(iter(d))
-                return self.send_json(F.chart(q.get("sym", default_ix).upper(), q.get("tf", "5m")))
-            if u.path == "/api/sm/quote":
-                d = prof["sm_indices"]
-                default_ix = next(iter(d))
-                return self.send_json(F.quote(q.get("sym", default_ix).upper()))
-            # Research note under the stock chart
-            if u.path == "/api/research":
-                sym = q.get("sym", "").upper()
-                if not sym or sym in prof["research_indices"]:
-                    return self.send_json({"error": "indices have no company report"})
-                if RS is None:
-                    return self.send_json({"error": "Research notes for the US market are not built yet.", "sym": sym})
-                return self.send_json(RS.report(sym, fresh=q.get("fresh") == "1"))
-            # Strategy Lab
-            if u.path == "/api/lab/trades":
-                sym = q.get("sym", prof["benchmark_short"]).upper()
-                if LV is None or SW is None:
-                    return self.send_json({"error": "Run setup for this market: .venv\\Scripts\\python -m lab.setup --market " + prof["id"]})
-                if sym not in LV.B.INDICES:
-                    return self.send_json(SW.trades_for(sym, q.get("strat") or None, q.get("exit") or None))
-                if q.get("tf") == "1d":
-                    return self.send_json({"trades": [], "note": "Index: the intraday system runs on the 5m chart."})
-            if u.path == "/api/lab/swing":
-                if SW is None:
-                    return self.send_json({"error": "Swing lab not set up for this market yet."})
-                return self.send_json(SW.summary())
-            if u.path == "/api/lab/trades":
-                if LV is None:
-                    return self.send_json({"trades": [], "note": "Lab not set up for this market."})
-                d = prof["sm_indices"]
-                default_ix = next(iter(d))
-                return self.send_json(LV.chart_trades(q.get("sym", default_ix).upper(), q.get("tf", "5m"), q.get("strat") or None,
-                                                      q.get("trend") or None, q.get("exit") or None))
-            if u.path == "/api/lab/summary":
-                p = M.DATA / "lab_summary.json"
-                return self.send_json({**json.loads(p.read_text()), "list": list(STRATEGIES)} if p.exists() else {"error": "run python -m lab.setup"})
-            if u.path == "/api/lab/journal":
-                if LV is None:
-                    return self.send_json([])
-                return self.send_json(LV.journal())
-            # Sector Map
-            if u.path == "/api/status":
-                ready = bool(L.S["indices"])
-                if prof["id"] == "us":
-                    ready = ready and len(U.U["list"]) > 100
-                else:
-                    ready = ready and bool(U.U["cls"])
-                return self.send_json({"ready": ready, "progress": U.U["progress"], "time": L.S["time"],
-                                       "classified": len(U.U["cls"]), "listed": len(U.U["list"]), "history": len(U.U["hist"]),
-                                       "market_id": prof["id"], "market_label": prof["label"], "benchmark": prof["benchmark"]})
-            if u.path == "/api/horizon":
-                return self.send_json(horizon(q.get("range", "today")))
-            if u.path == "/api/sector":
-                return self.send_json(sector_view(q.get("name", prof["default_sector"]), q.get("range", "today")))
-            if u.path == "/api/stock":
-                return self.send_json(stock_view(q.get("sym", prof["default_sym"])))
-            if u.path == "/api/search":
-                return self.send_json(search(q.get("q", "")))
-            if u.path == "/api/chart":
-                return self.send_json(chart(q.get("sym", prof["default_sym"]).upper(), q.get("tf", "5m")))
-            if u.path == "/api/tick":
-                return self.send_json(tick([s for s in q.get("syms", "").split(",") if s][:150]))
+            with market_context(prof["id"]):
+                F, RS, LV, SW = _F(), _r().get("RS"), _r().get("LV"), _r().get("SW")
+                M, U, L = _M(), _U(), _L()
+                if u.path == "/api/feed/info" and prof["id"] == "us":
+                    from markets.feeds import us_feed_provider
+                    p = us_feed_provider(prof, M)
+                    return self.send_json({"market": prof["id"], "provider": p.name, "extended_session": prof.get("session_extended")})
+                # Smart Money
+                if u.path == "/api/sm/live":
+                    return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1"))
+                if u.path == "/api/sm/chart":
+                    d = prof["sm_indices"]
+                    default_ix = next(iter(d))
+                    return self.send_json(F.chart(q.get("sym", default_ix).upper(), q.get("tf", "5m")))
+                if u.path == "/api/sm/quote":
+                    d = prof["sm_indices"]
+                    default_ix = next(iter(d))
+                    return self.send_json(F.quote(q.get("sym", default_ix).upper()))
+                # Research note under the stock chart
+                if u.path == "/api/research":
+                    sym = q.get("sym", "").upper()
+                    if not sym or sym in prof["research_indices"]:
+                        return self.send_json({"error": "indices have no company report"})
+                    if RS is None:
+                        return self.send_json({"error": "Research notes are not available for this market.", "sym": sym})
+                    try:
+                        return self.send_json(RS.report(sym, fresh=q.get("fresh") == "1"))
+                    except Exception as e:
+                        return self.send_json({"error": str(e), "sym": sym})
+                # Strategy Lab
+                if u.path == "/api/lab/trades":
+                    index_syms = set(prof["sm_indices"])
+                    default_ix = next(iter(prof["sm_indices"]))
+                    sym = q.get("sym", default_ix).upper()
+                    tf = q.get("tf", "5m")
+                    strat = q.get("strat") or None
+                    trend = q.get("trend") or None
+                    exit_mode = q.get("exit") or None
+                    if sym not in index_syms:
+                        from lab import swing_live as lab_swing
+                        try:
+                            return self.send_json(lab_swing.trades_for(sym, strat, exit_mode))
+                        except Exception as e:
+                            return self.send_json({"error": str(e), "sym": sym, "swing": True, "trades": []})
+                    if tf == "1d":
+                        return self.send_json({"trades": [], "sym": sym, "note": "Index: the intraday system runs on the 5m chart."})
+                    if LV is not None:
+                        return self.send_json(LV.chart_trades(sym, tf, strat, trend, exit_mode))
+                    from lab import live as lab_live
+
+                    return self.send_json(lab_live.chart_trades(sym, tf, strat, trend, exit_mode))
+                if u.path == "/api/lab/swing":
+                    if SW is None:
+                        return self.send_json({"error": "Swing Lab is not available for this market.", "list": [], "trades": [], "building": True})
+                    return self.send_json(SW.summary())
+                if u.path == "/api/lab/summary":
+                    p = prof["data_dir"] / "lab_summary.json"
+                    if p.exists():
+                        return self.send_json({**json.loads(p.read_text()), "list": list(STRATEGIES)})
+                    return self.send_json({
+                        "list": list(STRATEGIES),
+                        "note": "Intraday strategy list (index overlays use live Yahoo bars). Full research summary optional: python -m lab.setup --market " + prof["id"],
+                    })
+                if u.path == "/api/lab/journal":
+                    if LV is None:
+                        return self.send_json([])
+                    return self.send_json(LV.journal())
+                # Sector Map
+                if u.path == "/api/status":
+                    ready = bool(L.S["indices"])
+                    if prof["id"] == "us":
+                        ready = ready and len(U.U["list"]) > 100
+                    else:
+                        ready = ready and bool(U.U["cls"])
+                    return self.send_json({"ready": ready, "progress": U.U["progress"], "time": L.S["time"],
+                                           "market": resolve_status(M, L.S.get("market_state")),
+                                           "classified": len(U.U["cls"]), "listed": len(U.U["list"]), "history": len(U.U["hist"]),
+                                           "market_id": prof["id"], "market_label": prof["label"], "benchmark": prof["benchmark"]})
+                if u.path == "/api/horizon":
+                    return self.send_json(horizon(q.get("range", "today")))
+                if u.path == "/api/sector":
+                    return self.send_json(sector_view(q.get("name", prof["default_sector"]), q.get("range", "today")))
+                if u.path == "/api/stock":
+                    return self.send_json(stock_view(q.get("sym", prof["default_sym"])))
+                if u.path == "/api/search":
+                    return self.send_json(search(q.get("q", "")))
+                if u.path == "/api/chart":
+                    return self.send_json(chart(q.get("sym", prof["default_sym"]).upper(), q.get("tf", "5m")))
+                if u.path == "/api/tick":
+                    return self.send_json(tick([s for s in q.get("syms", "").split(",") if s][:150]))
         except Exception as e:
             import traceback
             traceback.print_exc()
@@ -533,7 +587,9 @@ def _start_news_warm(rt, log):
 
 
 if __name__ == "__main__":
-    log = lambda m: print(m, flush=True)
+    def log(m):
+        with _log_lock:
+            print(m, flush=True)
     boot_all(log)
     for mid in ("in", "us"):
         _start_news_warm(get_market(mid), log)

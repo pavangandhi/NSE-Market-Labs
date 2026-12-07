@@ -80,11 +80,14 @@ def make_swing(profile):
         @staticmethod
         def summary():
             if not path.exists():
+                from lab import swing as S
+                start_swing_scan(profile)
                 return {
-                    "error": (
-                        f"Swing Lab is not set up for {label} yet. "
-                        f"Run: .venv\\Scripts\\python.exe -m lab.setup --market {mid}"
-                    ),
+                    "error": f"Swing Lab backtest for {label} is still building (first run can take 10–20 minutes). Radar scan runs in the background.",
+                    "list": list(S.STRATS),
+                    "exits": {},
+                    "profile": {},
+                    "building": True,
                 }
             s = json.loads(path.read_text())
             from lab.market_env import apply
@@ -107,5 +110,13 @@ def make_swing(profile):
                     start_swing_scan(profile)
             s["live"] = _LIVE["data"] if _LIVE["mid"] == mid else _load_disk_live(profile)
             return s
+
+        @staticmethod
+        def trades_for(sym, strat=None, exit_mode=None):
+            from lab.market_env import apply
+            from lab import swing_live as SL
+
+            apply(mid)
+            return SL.trades_for(sym, strat, exit_mode)
 
     return SW
