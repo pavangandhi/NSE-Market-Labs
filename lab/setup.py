@@ -14,13 +14,14 @@ from . import bars as B
 from .market_env import apply
 
 
-def _run_market(market: str, intraday: bool) -> None:
+def _run_market(market: str, intraday: bool, *, force: bool) -> None:
     apply(market)
     label = market.upper()
     syms = list(B.INDICES) + B.universe()
+    fresh = 0 if force else 12
     print(f"\n=== Market: {label} ===", flush=True)
     print(f"1/3  downloading daily history for {len(syms)} symbols...", flush=True)
-    B.fetch_all(syms, tfs=("1d",) + (("5m", "60m") if intraday else ()), fresh_hours=12, market_id=market,
+    B.fetch_all(syms, tfs=("1d",) + (("5m", "60m") if intraday else ()), fresh_hours=fresh, market_id=market,
                  log=lambda m: print("     " + m, flush=True))
     print("2/3  running the swing backtest...", flush=True)
     from . import swing
@@ -43,8 +44,11 @@ def main():
     t0 = time.time()
     argv = list(sys.argv[1:])
     intraday = "--intraday" in argv
+    force = "--force" in argv
     if intraday:
         argv.remove("--intraday")
+    if force:
+        argv.remove("--force")
     if "--all" in argv:
         argv.remove("--all")
         markets = ["in", "us"]
@@ -56,8 +60,9 @@ def main():
     else:
         markets = ["in"]
     for market in markets:
-        _run_market(market, intraday)
-    print(f"\nAll setup finished in {round((time.time() - t0) / 60)} min. Start the dashboard with run.bat or run.sh.", flush=True)
+        _run_market(market, intraday, force=force)
+    print(f"\nAll setup finished in {round((time.time() - t0) / 60)} min.", flush=True)
+    print("Start the dashboard with run.bat (Windows) or ./run.sh (Mac/Linux).", flush=True)
 
 
 if __name__ == "__main__":

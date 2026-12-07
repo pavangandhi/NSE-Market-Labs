@@ -11,6 +11,6 @@ if [ -z "$PY" ]; then echo "Python 3.10+ is needed: https://www.python.org/downl
 mkdir -p data data/us
 echo
 echo "Downloading and backtesting India (NSE) then United States (S&P 500). This takes 20-45 minutes."
-.venv/bin/python -m lab.setup --all
+.venv/bin/python -m lab.setup --all --force
 echo
 echo "Installed. Start any time with:  ./run.sh  (Market dropdown: India or US)"
